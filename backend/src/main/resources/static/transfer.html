@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fund Transfer</title><link rel="stylesheet" href="/css/styles.css"></head>
+<body data-page="transfer">
+  <header class="topbar"><div class="topbar-inner"><a class="brand" href="/"><span class="brand-mark">BT</span><span><span class="brand-title">Banking Transaction Processing System</span><span class="brand-subtitle">Operations Portal</span></span></a><div class="connectivity"><span class="status-dot"></span><span class="connectivity-label">Checking backend...</span></div></div></header>
+  <nav class="nav-shell" aria-label="Primary navigation"><button class="button secondary nav-toggle" type="button" aria-expanded="false">Menu</button><div class="nav-inner">
+    <a class="nav-link" data-page="dashboard" href="/">Dashboard</a><a class="nav-link" data-page="accounts" href="/accounts.html">Accounts</a><a class="nav-link" data-page="customers" href="/customers.html">Customers</a><a class="nav-link" data-page="deposit" href="/deposit.html">Deposit</a><a class="nav-link" data-page="withdrawal" href="/withdrawal.html">Withdrawal</a><a class="nav-link" data-page="transfer" href="/transfer.html">Fund Transfer</a><a class="nav-link" data-page="transactions" href="/transactions.html">Transaction Enquiry</a><a class="nav-link" data-page="monitor" href="/monitor.html">System Monitor</a>
+  </div></nav>
+  <main class="main">
+    <div class="page-heading"><h1>Fund Transfer</h1><p>Transfer funds between two verified accounts</p></div>
+    <section class="panel"><div class="panel-header"><h2>Transfer request</h2></div><div class="panel-body">
+      <form id="transfer-form" novalidate><div class="form-grid">
+        <div class="field"><label for="transfer-source">Source account ID</label><input id="transfer-source" maxlength="36" required autocomplete="off"><div class="field-error"></div></div>
+        <div class="field"><label for="transfer-destination">Destination account ID</label><input id="transfer-destination" maxlength="36" required autocomplete="off"><div class="field-error"></div></div>
+        <div class="field"><label for="transfer-transaction-id">Transaction ID</label><input id="transfer-transaction-id" maxlength="64" required readonly></div>
+        <div class="field"><label for="transfer-amount">Transfer amount (INR)</label><input id="transfer-amount" type="number" min="0.01" step="0.01" required inputmode="decimal"><div class="field-error"></div></div>
+        <div class="field field-full"><label for="transfer-description">Description (optional)</label><textarea id="transfer-description" maxlength="255"></textarea><div class="field-error"></div></div>
+      </div><div class="actions"><button id="transfer-submit" class="button" type="submit">Review transfer</button></div></form>
+      <div id="transfer-loading" class="loading">Verifying accounts...</div><div id="transfer-alert" class="alert"></div>
+      <section id="transfer-review" class="review-box" aria-live="polite"><h3>Confirm transfer</h3><div id="transfer-review-lines"></div><div class="actions"><button id="transfer-confirm" class="button" type="button">Confirm and submit</button><button id="transfer-cancel" class="button secondary" type="button">Cancel</button></div></section>
+      <section id="transfer-receipt" class="review-box" aria-live="polite"><h3>Transaction receipt</h3><div id="transfer-receipt-lines"></div></section>
+    </div></section>
+  </main>
+  <footer class="footer">Banking Transaction Processing System | Operations interface</footer>
+  <script src="/js/api.js"></script><script src="/js/validation.js"></script><script src="/js/common.js"></script><script src="/js/transfer.js"></script>
+</body>
+</html>

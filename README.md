@@ -2,7 +2,9 @@
 
 A Java 17 and Spring Boot banking backend using Spring JDBC, `JdbcTemplate`,
 and MySQL. Deposit, withdrawal, and transfer requests are processed by a
-bounded multithreaded executor. The frontend is outside this phase.
+bounded multithreaded executor. The same Spring Boot application serves a
+professional HTML, CSS, and Vanilla JavaScript frontend without npm or a
+separate frontend server.
 
 ## Database setup
 
@@ -429,6 +431,82 @@ the measured per-request latencies. The script was corrected for PowerShell
 exact response counts and latency measurements were not recorded and are
 therefore not reported here.
 
+## Frontend application
+
+The frontend is served by Spring Boot static resource support and is available
+at <http://localhost:8080/> after the backend starts. No Node.js, npm, build
+tool, frontend framework, or separate development server is required.
+
+```text
+backend/src/main/resources/static/
+  index.html
+  accounts.html
+  customers.html
+  deposit.html
+  withdrawal.html
+  transfer.html
+  transactions.html
+  monitor.html
+  css/styles.css
+  js/
+    api.js
+    common.js
+    validation.js
+    dashboard.js
+    accounts.js
+    customers.js
+    deposit.js
+    withdrawal.js
+    transfer.js
+    transactions.js
+    monitor.js
+```
+
+### Frontend pages
+
+| Page | Purpose |
+| --- | --- |
+| Dashboard | Quick account lookup, service shortcuts, and live executor summary |
+| Accounts | Account ID lookup and actual account fields |
+| Customers | Customer ID lookup and actual customer fields |
+| Deposit | Account verification, review, confirmation, and deposit receipt |
+| Withdrawal | Balance lookup, review, confirmation, and withdrawal receipt |
+| Fund Transfer | Both-account lookup, same-account and amount validation, review, and receipt |
+| Transaction Enquiry | Lookup of one transaction by its stored transaction ID |
+| System Monitor | Live executor fields, utilization bars, manual refresh, and optional polling |
+
+JavaScript uses relative same-origin Fetch API URLs. `api.js` centralizes
+JSON requests, HTTP status handling, and network errors. `common.js` provides
+shared formatting, status indicators, connectivity checks, and layout behavior.
+`validation.js` provides required, length, decimal-precision, and positive
+amount checks in addition to the backend validation. Money-modifying pages
+generate unique transaction IDs, require a review step, disable submission
+while processing, and do not retry POST requests.
+
+If a browser loses connectivity after a POST is sent, the interface retains
+the transaction ID and instructs the operator to check that ID before retrying.
+It does not claim that the transaction failed or was rolled back solely because
+the browser connection was lost.
+
+The transaction enquiry page only exposes transaction records through the
+existing `GET /api/transactions/{transactionId}` endpoint. The backend does
+not currently provide transaction history, audit-log listing, or failed
+transaction listing. Those features are not fabricated in the frontend.
+
+### Frontend verification
+
+Start the backend and open <http://localhost:8080/>:
+
+```powershell
+cd backend
+& 'D:\apache-maven-3.10.2-bin\apache-maven-3.10.2\bin\mvn.cmd' spring-boot:run
+```
+
+Verify with an isolated test account rather than modifying demonstration
+balances unintentionally. Use the browser developer console to confirm static
+resources, API responses, and navigation. The backend development/static server
+can be stopped with `Ctrl+C`.
+
 ## Current scope and limitations
 
 - The application uses Spring JDBC and MySQL; it does not use JPA/Hibernate.
@@ -442,5 +520,6 @@ therefore not reported here.
   every interleaving, database failure mode, or production workload.
 - Performance measurements depend on the local JVM, database, hardware,
   configuration, and data. They are not production capacity guarantees.
-- Frontend functionality, authentication/authorization, and production
-  deployment configuration are not implemented in this phase.
+- Authentication/authorization, transaction history, audit-log listing,
+  failed-transaction listing, and production deployment configuration are not
+  implemented in this phase.

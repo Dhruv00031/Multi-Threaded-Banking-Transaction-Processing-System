@@ -1,4 +1,4 @@
-jdbc:mysql://localhost:3306/banking_test_dbpackage com.banking.exception;
+package com.banking.exception;
 
 import com.banking.service.AccountService;
 import com.banking.service.CustomerService;

@@ -1,0 +1,114 @@
+(function () {
+  "use strict";
+
+  function formatCurrency(value) {
+    if (value === null || value === undefined || value === "") return "Not available";
+    const number = Number(value);
+    if (!Number.isFinite(number)) return "Not available";
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(number);
+  }
+
+  function formatDate(value) {
+    if (!value) return "Not available";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+    return new Intl.DateTimeFormat("en-IN", {
+      dateStyle: "medium",
+      timeStyle: "medium"
+    }).format(date);
+  }
+
+  function escapeText(value) {
+    return String(value === null || value === undefined ? "" : value);
+  }
+
+  function setText(root, id, value) {
+    const element = root.getElementById(id);
+    if (element) element.textContent = escapeText(value);
+  }
+
+  function showAlert(element, message, type) {
+    if (!element) return;
+    element.textContent = message;
+    element.className = "alert show " + (type || "");
+  }
+
+  function clearAlert(element) {
+    if (!element) return;
+    element.textContent = "";
+    element.className = "alert";
+  }
+
+  function setLoading(element, loading, text) {
+    if (!element) return;
+    element.textContent = text || "Loading...";
+    element.className = loading ? "loading show" : "loading";
+  }
+
+  function setConnectivity(online) {
+    document.querySelectorAll(".status-dot").forEach(function (dot) {
+      dot.className = "status-dot " + (online ? "online" : "offline");
+    });
+    document.querySelectorAll(".connectivity-label").forEach(function (label) {
+      label.textContent = online ? "Backend online" : "Backend unavailable";
+    });
+  }
+
+  function checkConnectivity() {
+    return window.BankingApi.getExecutorStats()
+      .then(function () { setConnectivity(true); return true; })
+      .catch(function () { setConnectivity(false); return false; });
+  }
+
+  function statusBadge(status) {
+    const normalized = String(status || "UNKNOWN").toLowerCase();
+    const span = document.createElement("span");
+    span.className = "status-badge " + normalized;
+    span.textContent = String(status || "UNKNOWN");
+    return span;
+  }
+
+  function uniqueTransactionId() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      return "TXN-" + window.crypto.randomUUID();
+    }
+    return "TXN-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
+  }
+
+  function initLayout() {
+    const page = document.body.dataset.page;
+    document.querySelectorAll(".nav-link").forEach(function (link) {
+      if (link.dataset.page === page) link.classList.add("active");
+      else link.classList.remove("active");
+    });
+    const toggle = document.querySelector(".nav-toggle");
+    const shell = document.querySelector(".nav-shell");
+    if (toggle && shell) {
+      toggle.addEventListener("click", function () {
+        shell.classList.toggle("open");
+        toggle.setAttribute("aria-expanded", String(shell.classList.contains("open")));
+      });
+    }
+  }
+
+  window.BankingCommon = {
+    formatCurrency,
+    formatDate,
+    escapeText,
+    setText,
+    showAlert,
+    clearAlert,
+    setLoading,
+    setConnectivity,
+    checkConnectivity,
+    statusBadge,
+    uniqueTransactionId
+  };
+
+  initLayout();
+})();

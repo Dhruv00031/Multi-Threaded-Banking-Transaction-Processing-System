@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Account Enquiry</title><link rel="stylesheet" href="/css/styles.css"></head>
+<body data-page="accounts">
+  <header class="topbar"><div class="topbar-inner"><a class="brand" href="/"><span class="brand-mark">BT</span><span><span class="brand-title">Banking Transaction Processing System</span><span class="brand-subtitle">Operations Portal</span></span></a><div class="connectivity"><span class="status-dot"></span><span class="connectivity-label">Checking backend...</span></div></div></header>
+  <nav class="nav-shell" aria-label="Primary navigation"><button class="button secondary nav-toggle" type="button" aria-expanded="false">Menu</button><div class="nav-inner">
+    <a class="nav-link" data-page="dashboard" href="/">Dashboard</a><a class="nav-link" data-page="accounts" href="/accounts.html">Accounts</a><a class="nav-link" data-page="customers" href="/customers.html">Customers</a><a class="nav-link" data-page="deposit" href="/deposit.html">Deposit</a><a class="nav-link" data-page="withdrawal" href="/withdrawal.html">Withdrawal</a><a class="nav-link" data-page="transfer" href="/transfer.html">Fund Transfer</a><a class="nav-link" data-page="transactions" href="/transactions.html">Transaction Enquiry</a><a class="nav-link" data-page="monitor" href="/monitor.html">System Monitor</a>
+  </div></nav>
+  <main class="main">
+    <div class="page-heading"><h1>Account Enquiry</h1><p>Retrieve account details from the banking system</p></div>
+    <section class="panel"><div class="panel-header"><h2>Account lookup</h2></div><div class="panel-body">
+      <form id="account-form" novalidate><div class="form-grid"><div class="field field-full"><label for="account-id">Account ID</label><input id="account-id" maxlength="36" required autocomplete="off" placeholder="For example: ACC-1001"><div class="field-error"></div></div></div><div class="actions"><button id="account-submit" class="button" type="submit">Retrieve account</button></div></form>
+      <div id="account-loading" class="loading">Loading account...</div><div id="account-alert" class="alert"></div><div id="account-result" class="table-wrap"></div>
+    </div></section>
+  </main>
+  <footer class="footer">Banking Transaction Processing System | Operations interface</footer>
+  <script src="/js/api.js"></script><script src="/js/validation.js"></script><script src="/js/common.js"></script><script src="/js/accounts.js"></script>
+</body>
+</html>

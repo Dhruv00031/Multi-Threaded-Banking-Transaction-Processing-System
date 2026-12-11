@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>System Monitor</title><link rel="stylesheet" href="/css/styles.css"></head>
+<body data-page="monitor">
+  <header class="topbar"><div class="topbar-inner"><a class="brand" href="/"><span class="brand-mark">BT</span><span><span class="brand-title">Banking Transaction Processing System</span><span class="brand-subtitle">Operations Portal</span></span></a><div class="connectivity"><span class="status-dot"></span><span class="connectivity-label">Checking backend...</span></div></div></header>
+  <nav class="nav-shell" aria-label="Primary navigation"><button class="button secondary nav-toggle" type="button" aria-expanded="false">Menu</button><div class="nav-inner">
+    <a class="nav-link" data-page="dashboard" href="/">Dashboard</a><a class="nav-link" data-page="accounts" href="/accounts.html">Accounts</a><a class="nav-link" data-page="customers" href="/customers.html">Customers</a><a class="nav-link" data-page="deposit" href="/deposit.html">Deposit</a><a class="nav-link" data-page="withdrawal" href="/withdrawal.html">Withdrawal</a><a class="nav-link" data-page="transfer" href="/transfer.html">Fund Transfer</a><a class="nav-link" data-page="transactions" href="/transactions.html">Transaction Enquiry</a><a class="nav-link" data-page="monitor" href="/monitor.html">System Monitor</a>
+  </div></nav>
+  <main class="main">
+    <div class="page-heading"><h1>System Monitor</h1><p>Live banking transaction executor status</p></div>
+    <section class="panel"><div class="panel-header"><h2>Executor statistics</h2></div><div class="panel-body">
+      <div class="actions"><button id="monitor-refresh" class="button" type="button">Refresh now</button><label><input id="monitor-auto" type="checkbox" checked> Automatic refresh every 3 seconds</label></div>
+      <div id="monitor-alert" class="alert"></div><div id="monitor-loading" class="loading">Refreshing executor statistics...</div>
+      <div class="table-wrap" style="margin-top:14px"><table class="data-table"><tbody id="monitor-table"></tbody></table></div>
+      <div class="grid grid-2" style="margin-top:16px">
+        <div><strong>Worker utilization</strong><div class="progress-track" style="margin-top:8px"><div id="worker-progress" class="progress-bar"></div></div><div id="worker-utilization" class="small-text">Waiting for data</div></div>
+        <div><strong>Queue utilization</strong><div class="progress-track" style="margin-top:8px"><div id="queue-progress" class="progress-bar"></div></div><div id="queue-utilization" class="small-text">Waiting for data</div></div>
+      </div>
+      <p class="small-text" style="margin-top:14px">Last successful refresh: <span id="monitor-last-refresh">Never</span></p>
+      <p class="small-text">Completed executor tasks include tasks that completed successfully or ended with an exception. They are not necessarily successful banking transactions.</p>
+    </div></section>
+  </main>
+  <footer class="footer">Banking Transaction Processing System | Operations interface</footer>
+  <script src="/js/api.js"></script><script src="/js/common.js"></script><script src="/js/monitor.js"></script>
+</body>
+</html>
