@@ -18,3 +18,12 @@ CREATE INDEX idx_transaction_audit_transaction_time
 
 CREATE INDEX idx_failed_transactions_transaction
     ON failed_transactions (transaction_id);
+
+CREATE INDEX idx_transaction_attempts_created
+    ON transaction_attempts (created_at);
+
+CREATE INDEX idx_transaction_attempts_transaction_created
+    ON transaction_attempts (transaction_id, created_at);
+
+CREATE INDEX idx_transaction_attempts_outcome_created
+    ON transaction_attempts (outcome, created_at);

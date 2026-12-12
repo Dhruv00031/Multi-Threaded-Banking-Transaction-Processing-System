@@ -80,6 +80,7 @@ class MySqlTransactionPerformanceIT {
     void removeOnlyPerformanceRowsAfterWorkersFinish() {
         assertTrue(awaitExecutorIdle(60),
                 "Executor did not become idle; performance test rows retained");
+        deleteAttemptRecords();
         deleteByTransactionIds("transaction_audit");
         deleteByTransactionIds("failed_transactions");
         deleteByTransactionIds("transactions");
@@ -363,6 +364,10 @@ class MySqlTransactionPerformanceIT {
 
     private void deleteByTransactionIds(String table) {
         deleteByIds(table, "transaction_id", transactionIds);
+    }
+
+    private void deleteAttemptRecords() {
+        deleteByIds("transaction_attempts", "transaction_id", transactionIds);
     }
 
     private void deleteByIds(String table, String column, List<String> ids) {

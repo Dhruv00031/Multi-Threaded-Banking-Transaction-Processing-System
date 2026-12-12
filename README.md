@@ -19,6 +19,72 @@ CREATE DATABASE banking_db;
 2. `database/sample-data.sql`
 3. `database/indexes.sql`
 
+For an already initialized database, apply the non-destructive transaction
+attempt migration explicitly to the selected database:
+
+```sql
+USE banking_db; -- or banking_test_db
+SOURCE database/transaction_attempts_migration.sql;
+SHOW CREATE TABLE transaction_attempts;
+```
+
+The migration is safe to repeat and does not reset balances or alter existing
+financial tables. It must not be run automatically or against an unintended
+database. PowerShell users can open MySQL separately and execute the same
+script after selecting `banking_db` or `banking_test_db`.
+
+### Transaction-attempt traceability
+
+The original financial tables do not represent all handled requests:
+
+- Request validation can fail before a `transactions` row is valid.
+- A missing account cannot be referenced through an existing foreign key.
+- A duplicate attempt must not create a second monetary transaction.
+- Executor rejection and interrupted/uncertain requests may have no committed
+  financial transaction.
+
+The `transaction_attempts` table is therefore a separate append-only record of
+request handling. It has no foreign key to accounts or transactions. It uses
+`attempt_id` for each handled request and stores the supplied `transaction_id`
+separately. A single financial transaction ID may therefore be associated with
+one successful or business-rejected financial attempt and several duplicate
+attempt records.
+
+The outcome values are `SUCCESS`, `REJECTED`, `DUPLICATE`,
+`REQUEST_REJECTED`, `FAILED`, and `UNCERTAIN`. Worker and request threads
+store only sanitized identifiers, an operation, thread name, duration, error
+category, and sanitized reason. Raw request bodies, credentials, and
+descriptions are not stored.
+
+Attempt recording has these lifecycle rules:
+
+- Monetary transaction `SUCCESS` and business `REJECTED` records are written
+  after the Spring transactional worker call returns and the financial result
+  is known.
+- `DUPLICATE`, account validation, invalid request, and unexpected worker
+  failures record a separate attempt using a proxied Spring transaction.
+- Executor rejection and interrupted waiting record `REQUEST_REJECTED` or
+  `UNCERTAIN`; an interrupted request is never labelled as a confirmed failure.
+- An attempt-persistence exception is logged at `ERROR` with
+  `errorCategory=ATTEMPT_PERSISTENCE_FAILURE`. It does not throw back through
+  the transaction or change the financial result.
+- A complete database outage or partial record loss remains a known
+  traceability limitation; no durable attempt can be claimed during such an
+  outage.
+
+The attempt table is not a replacement for `transactions`,
+`transaction_audit`, or `failed_transactions`. Audit records remain part of
+the financial transaction lifecycle, while attempt records describe handled
+HTTP/request attempts.
+
+The separate attempt insert normally starts as a `REQUIRES_NEW` transaction
+after a successful or rolled-back worker operation. This avoids sharing JDBC
+connections or transaction contexts with account-lock-holding work.
+Persistence adds one bounded database write per handled monetary request and
+can affect throughput, latency, connection-pool occupancy, and index
+maintenance. These effects are design considerations only; they have not been
+measured in the 50,000-transaction benchmark, which is not implemented yet.
+
 The sample data uses reserved `.test` email addresses and is for local
 development only. Scripts are not run automatically by the application.
 
@@ -319,6 +385,22 @@ $env:DB_INTEGRATION_TESTS = 'true'
   '-Dtest=MySqlTransactionRollbackIT,MySqlConcurrentTransactionIT,MySqlExecutorSaturationIT' test
 ```
 
+The new attempt table must exist before these integration tests run. Apply
+it explicitly with the MySQL client, for example for `banking_test_db`:
+
+```powershell
+$mysql = 'C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe'
+& $mysql --host=localhost --port=3306 --user=root --password `
+  --database=banking_test_db `
+  --execute='SOURCE D:/Newgen project/database/transaction_attempts_migration.sql'
+& $mysql --host=localhost --port=3306 --user=root --password `
+  --database=banking_test_db `
+  --execute='SHOW CREATE TABLE transaction_attempts'
+```
+
+Do not place a real password in scripts or source control. Use `Read-Host
+-AsSecureString` or an IDE secret when running the migration interactively.
+
 The scenarios verify actual MySQL state:
 
 | Scenario | Requests | Expected result |
@@ -519,6 +601,11 @@ The transaction enquiry page only exposes transaction records through the
 existing `GET /api/transactions/{transactionId}` endpoint. The backend does
 not currently provide transaction history, audit-log listing, or failed
 transaction listing. Those features are not fabricated in the frontend.
+
+Future attempt-history frontend work should use read-only, paginated APIs for:
+transaction-attempt history, transaction-audit records, failed transactions,
+the five assignment SQL reports, and recorded historical benchmark runs.
+No unrestricted attempt search or workload-generation endpoint is needed.
 
 ### Frontend verification
 

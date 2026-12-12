@@ -64,6 +64,7 @@ class MySqlExecutorSaturationIT {
     @AfterEach
     void removeOnlyTestRowsAfterExecutorIsIdle() {
         assertTrue(awaitExecutorIdle(30), "Executor did not become idle; test rows retained");
+        jdbcTemplate.update("DELETE FROM transaction_attempts WHERE transaction_id = ?", transactionId);
         jdbcTemplate.update("DELETE FROM transaction_audit WHERE transaction_id = ?", transactionId);
         jdbcTemplate.update("DELETE FROM failed_transactions WHERE transaction_id = ?", transactionId);
         jdbcTemplate.update("DELETE FROM transactions WHERE transaction_id = ?", transactionId);

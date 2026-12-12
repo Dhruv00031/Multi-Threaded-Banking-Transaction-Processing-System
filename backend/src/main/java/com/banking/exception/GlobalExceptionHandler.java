@@ -4,6 +4,11 @@ import com.banking.dto.ApiErrorResponse;
 import com.banking.dto.DepositRequest;
 import com.banking.dto.TransferRequest;
 import com.banking.dto.WithdrawalRequest;
+import com.banking.enums.TransactionAttemptOutcome;
+import com.banking.service.TransactionAttemptRecorder;
+import com.banking.dto.DepositRequest;
+import com.banking.dto.TransferRequest;
+import com.banking.dto.WithdrawalRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
@@ -24,6 +29,11 @@ import java.util.stream.Collectors;
 public class GlobalExceptionHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private final TransactionAttemptRecorder attemptRecorder;
+
+    public GlobalExceptionHandler(TransactionAttemptRecorder attemptRecorder) {
+        this.attemptRecorder = attemptRecorder;
+    }
 
     @ExceptionHandler(AccountNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleAccountNotFound(
@@ -89,13 +99,27 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleConstraintViolation(
             ConstraintViolationException exception,
             HttpServletRequest request) {
-        logRejectedRequest(request, "ValidationFailure", "unavailable", "unavailable", "unavailable");
+        logRejectedRequest(
+                request,
+                "ValidationFailure",
+                "unavailable",
+                "unavailable",
+                "unavailable",
+                exception.getClass().getSimpleName(),
+                "Validation constraint violated");
         return error(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiErrorResponse> handleUnreadableRequest(HttpServletRequest request) {
-        logRejectedRequest(request, "MalformedRequest", "unavailable", "unavailable", "unavailable");
+        logRejectedRequest(
+                request,
+                "MalformedRequest",
+                "unavailable",
+                "unavailable",
+                "unavailable",
+                "MalformedRequest",
+                "Request body is missing or malformed");
         return error(HttpStatus.BAD_REQUEST, "Request body is missing or malformed", request);
     }
 
@@ -162,7 +186,9 @@ public class GlobalExceptionHandler {
                 "ValidationFailure",
                 transactionId,
                 sourceAccountId,
-                destinationAccountId);
+                destinationAccountId,
+                "ValidationFailure",
+                "Request validation failed");
     }
 
     private void logRejectedRequest(
@@ -170,13 +196,37 @@ public class GlobalExceptionHandler {
             String errorCategory,
             String transactionId,
             String sourceAccountId,
-            String destinationAccountId) {
-        String fields = "transactionId=" + transactionId + " sourceAccountId=" + sourceAccountId
+            String destinationAccountId,
+            String category,
+            String reason) {
+        String attemptId = "ATT-" + java.util.UUID.randomUUID();
+        String operation = operationFor(request);
+        String fields = "attemptId=" + attemptId + " transactionId=" + transactionId
+                + " sourceAccountId=" + sourceAccountId
                 + " destinationAccountId=" + destinationAccountId
                 + " threadName=" + Thread.currentThread().getName()
-                + " operation=" + request.getRequestURI()
-                + " result=REJECTED durationMs=not-measured errorCategory=" + errorCategory;
+                + " operation=" + operation
+                + " result=REQUEST_REJECTED durationMs=0 errorCategory=" + errorCategory;
         LOGGER.warn("{}", escapeLogValue(fields));
+        attemptRecorder.record(
+                attemptId,
+                "unavailable".equals(transactionId) ? null : transactionId,
+                operation,
+                "unavailable".equals(sourceAccountId) ? null : sourceAccountId,
+                "unavailable".equals(destinationAccountId) ? null : destinationAccountId,
+                TransactionAttemptOutcome.REQUEST_REJECTED,
+                category,
+                reason,
+                Thread.currentThread().getName(),
+                0L);
+    }
+
+    private String operationFor(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        if (uri != null && uri.endsWith("/deposit")) return "DEPOSIT";
+        if (uri != null && uri.endsWith("/withdraw")) return "WITHDRAWAL";
+        if (uri != null && uri.endsWith("/transfer")) return "TRANSFER";
+        return "UNKNOWN";
     }
 
     private String escapeLogValue(String value) {

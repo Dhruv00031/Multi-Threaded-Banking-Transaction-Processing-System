@@ -72,3 +72,31 @@ CREATE TABLE IF NOT EXISTS failed_transactions (
     CONSTRAINT fk_failed_transaction
         FOREIGN KEY (transaction_id) REFERENCES transactions (transaction_id)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS transaction_attempts (
+    attempt_id VARCHAR(64) NOT NULL,
+    transaction_id VARCHAR(64),
+    operation VARCHAR(20) NOT NULL,
+    source_account_id VARCHAR(36),
+    destination_account_id VARCHAR(36),
+    outcome VARCHAR(30) NOT NULL,
+    error_category VARCHAR(100),
+    failure_reason VARCHAR(1000),
+    thread_name VARCHAR(100),
+    duration_ms BIGINT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (attempt_id),
+    CONSTRAINT chk_transaction_attempt_operation
+        CHECK (operation IN ('DEPOSIT', 'WITHDRAWAL', 'TRANSFER', 'UNKNOWN')),
+    CONSTRAINT chk_transaction_attempt_outcome
+        CHECK (outcome IN (
+            'SUCCESS',
+            'REJECTED',
+            'DUPLICATE',
+            'REQUEST_REJECTED',
+            'FAILED',
+            'UNCERTAIN'
+        )),
+    CONSTRAINT chk_transaction_attempt_duration
+        CHECK (duration_ms IS NULL OR duration_ms >= 0)
+) ENGINE=InnoDB;

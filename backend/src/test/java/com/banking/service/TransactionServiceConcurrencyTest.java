@@ -5,7 +5,9 @@ import com.banking.dto.TransactionResponse;
 import com.banking.enums.TransactionStatus;
 import com.banking.enums.TransactionType;
 import com.banking.exception.InsufficientBalanceException;
+import com.banking.exception.AccountNotFoundException;
 import com.banking.exception.TransactionProcessingUnavailableException;
+import com.banking.enums.TransactionAttemptOutcome;
 import com.banking.repository.TransactionRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +35,7 @@ class TransactionServiceConcurrencyTest {
     private TransactionExecutor executor;
     private TransactionProcessor transactionProcessor;
     private TransactionFailureRecorder failureRecorder;
+    private TransactionAttemptRecorder attemptRecorder;
     private TransactionService transactionService;
 
     @BeforeEach
@@ -40,11 +43,13 @@ class TransactionServiceConcurrencyTest {
         executor = new TransactionExecutor(1, 2, 2);
         transactionProcessor = mock(TransactionProcessor.class);
         failureRecorder = mock(TransactionFailureRecorder.class);
+        attemptRecorder = mock(TransactionAttemptRecorder.class);
         transactionService = new TransactionService(
                 executor,
                 transactionProcessor,
                 failureRecorder,
-                mock(TransactionRepository.class));
+                mock(TransactionRepository.class),
+                attemptRecorder);
     }
 
     @AfterEach
@@ -67,7 +72,8 @@ class TransactionServiceConcurrencyTest {
                 LocalDateTime.now());
         when(transactionProcessor.process(any())).thenAnswer(invocation -> {
             processingThreadName.set(Thread.currentThread().getName());
-            return new ProcessingResult(response, null);
+            return new ProcessingResult(
+                    response, null, Thread.currentThread().getName(), 1L);
         });
 
         TransactionResponse actual = transactionService.deposit(new DepositRequest(
@@ -75,12 +81,25 @@ class TransactionServiceConcurrencyTest {
 
         assertSame(response, actual);
         assertTrue(processingThreadName.get().startsWith("banking-worker-"));
+        verify(attemptRecorder).record(
+                org.mockito.ArgumentMatchers.argThat(attemptId ->
+                        attemptId != null && attemptId.startsWith("ATT-")),
+                org.mockito.ArgumentMatchers.eq("TXN-1"),
+                org.mockito.ArgumentMatchers.eq("DEPOSIT"),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq("ACC-1"),
+                org.mockito.ArgumentMatchers.eq(TransactionAttemptOutcome.SUCCESS),
+                org.mockito.ArgumentMatchers.eq("NONE"),
+                org.mockito.ArgumentMatchers.eq("Transaction completed"),
+                org.mockito.ArgumentMatchers.startsWith("banking-worker-"),
+                org.mockito.ArgumentMatchers.any());
     }
 
     @Test
     void preservesBusinessRejectionReturnedByWorker() {
         InsufficientBalanceException failure = new InsufficientBalanceException("ACC-1");
-        when(transactionProcessor.process(any())).thenReturn(new ProcessingResult(null, failure));
+        when(transactionProcessor.process(any())).thenReturn(
+                new ProcessingResult(null, failure, "banking-worker-1", 3L));
 
         InsufficientBalanceException actual = org.junit.jupiter.api.Assertions.assertThrows(
                 InsufficientBalanceException.class,
@@ -89,6 +108,18 @@ class TransactionServiceConcurrencyTest {
 
         assertSame(failure, actual);
         verify(failureRecorder, never()).recordFailed(any(), any());
+        verify(attemptRecorder).record(
+                org.mockito.ArgumentMatchers.argThat(attemptId ->
+                        attemptId != null && attemptId.startsWith("ATT-")),
+                org.mockito.ArgumentMatchers.eq("TXN-2"),
+                org.mockito.ArgumentMatchers.eq("DEPOSIT"),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq("ACC-1"),
+                org.mockito.ArgumentMatchers.eq(TransactionAttemptOutcome.REJECTED),
+                org.mockito.ArgumentMatchers.eq("InsufficientBalanceException"),
+                org.mockito.ArgumentMatchers.eq(failure.getMessage()),
+                org.mockito.ArgumentMatchers.eq("banking-worker-1"),
+                org.mockito.ArgumentMatchers.eq(3L));
     }
 
     @Test
@@ -103,6 +134,48 @@ class TransactionServiceConcurrencyTest {
 
         assertSame(failure, actual);
         verify(failureRecorder).recordFailed(any(), same(failure));
+        verify(attemptRecorder).record(
+                org.mockito.ArgumentMatchers.argThat(attemptId ->
+                        attemptId != null && attemptId.startsWith("ATT-")),
+                org.mockito.ArgumentMatchers.eq("TXN-UNEXPECTED"),
+                org.mockito.ArgumentMatchers.eq("DEPOSIT"),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq("ACC-1"),
+                org.mockito.ArgumentMatchers.eq(TransactionAttemptOutcome.FAILED),
+                org.mockito.ArgumentMatchers.eq("IllegalArgumentException"),
+                org.mockito.ArgumentMatchers.eq("Unexpected processor failure"),
+                org.mockito.ArgumentMatchers.startsWith("banking-worker-"),
+                org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void invalidAccountAttemptIsPreservedAndRecordedAsRequestRejected() {
+        AccountNotFoundException failure =
+                new AccountNotFoundException("ACC-MISSING");
+        when(transactionProcessor.process(any())).thenThrow(failure);
+
+        AccountNotFoundException actual =
+                org.junit.jupiter.api.Assertions.assertThrows(
+                        AccountNotFoundException.class,
+                        () -> transactionService.deposit(new DepositRequest(
+                                "TXN-MISSING",
+                                "ACC-MISSING",
+                                new BigDecimal("10.00"),
+                                null)));
+
+        assertSame(failure, actual);
+        verify(attemptRecorder).record(
+                org.mockito.ArgumentMatchers.argThat(attemptId ->
+                        attemptId != null && attemptId.startsWith("ATT-")),
+                org.mockito.ArgumentMatchers.eq("TXN-MISSING"),
+                org.mockito.ArgumentMatchers.eq("DEPOSIT"),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq("ACC-MISSING"),
+                org.mockito.ArgumentMatchers.eq(TransactionAttemptOutcome.REQUEST_REJECTED),
+                org.mockito.ArgumentMatchers.eq("AccountNotFoundException"),
+                org.mockito.ArgumentMatchers.eq(failure.getMessage()),
+                org.mockito.ArgumentMatchers.startsWith("banking-worker-"),
+                org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -140,6 +213,18 @@ class TransactionServiceConcurrencyTest {
             assertTrue(callerFailure.get().getMessage().contains("outcome may be unknown"));
             assertTrue(callerFailure.get().getMessage().contains("TXN-INTERRUPTED"));
             assertTrue(interruptRestored.get());
+            verify(attemptRecorder).record(
+                    org.mockito.ArgumentMatchers.argThat(attemptId ->
+                            attemptId != null && attemptId.startsWith("ATT-")),
+                    org.mockito.ArgumentMatchers.eq("TXN-INTERRUPTED"),
+                    org.mockito.ArgumentMatchers.eq("DEPOSIT"),
+                    org.mockito.ArgumentMatchers.isNull(),
+                    org.mockito.ArgumentMatchers.eq("ACC-1"),
+                    org.mockito.ArgumentMatchers.eq(TransactionAttemptOutcome.UNCERTAIN),
+                    org.mockito.ArgumentMatchers.eq("InterruptedException"),
+                    org.mockito.ArgumentMatchers.anyString(),
+                    org.mockito.ArgumentMatchers.anyString(),
+                    org.mockito.ArgumentMatchers.any());
         } finally {
             releaseProcessor.countDown();
             caller.join(TimeUnit.SECONDS.toMillis(2));
@@ -165,6 +250,18 @@ class TransactionServiceConcurrencyTest {
                     () -> transactionService.deposit(new DepositRequest(
                             "TXN-REJECTED", "ACC-1", new BigDecimal("10.00"), null)));
             assertTrue(executor.getStats().rejectedTaskCount() == 1);
+            verify(attemptRecorder).record(
+                    org.mockito.ArgumentMatchers.argThat(attemptId ->
+                            attemptId != null && attemptId.startsWith("ATT-")),
+                    org.mockito.ArgumentMatchers.eq("TXN-REJECTED"),
+                    org.mockito.ArgumentMatchers.eq("DEPOSIT"),
+                    org.mockito.ArgumentMatchers.isNull(),
+                    org.mockito.ArgumentMatchers.eq("ACC-1"),
+                    org.mockito.ArgumentMatchers.eq(TransactionAttemptOutcome.REQUEST_REJECTED),
+                    org.mockito.ArgumentMatchers.eq("RejectedExecutionException"),
+                    org.mockito.ArgumentMatchers.anyString(),
+                    org.mockito.ArgumentMatchers.eq("main"),
+                    org.mockito.ArgumentMatchers.anyLong());
         } finally {
             releaseFirstTask.countDown();
             running.get(2, TimeUnit.SECONDS);

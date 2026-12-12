@@ -4,6 +4,7 @@ import com.banking.dto.DepositRequest;
 import com.banking.dto.TransactionResponse;
 import com.banking.dto.TransferRequest;
 import com.banking.dto.WithdrawalRequest;
+import com.banking.enums.TransactionAttemptOutcome;
 import com.banking.enums.TransactionType;
 import com.banking.exception.AccountNotFoundException;
 import com.banking.exception.DuplicateTransactionException;
@@ -31,17 +32,20 @@ public class TransactionService {
     private final TransactionExecutor transactionExecutor;
     private final TransactionProcessor transactionProcessor;
     private final TransactionFailureRecorder failureRecorder;
+    private final TransactionAttemptRecorder attemptRecorder;
     private final TransactionRepository transactionRepository;
 
     public TransactionService(
             TransactionExecutor transactionExecutor,
             TransactionProcessor transactionProcessor,
             TransactionFailureRecorder failureRecorder,
-            TransactionRepository transactionRepository) {
+            TransactionRepository transactionRepository,
+            TransactionAttemptRecorder attemptRecorder) {
         this.transactionExecutor = transactionExecutor;
         this.transactionProcessor = transactionProcessor;
         this.failureRecorder = failureRecorder;
         this.transactionRepository = transactionRepository;
+        this.attemptRecorder = attemptRecorder;
     }
 
     public TransactionResponse deposit(DepositRequest request) {
@@ -51,7 +55,8 @@ public class TransactionService {
                 request.amount(),
                 null,
                 request.accountId(),
-                request.description()));
+                request.description(),
+                newAttemptId()));
     }
 
     public TransactionResponse withdraw(WithdrawalRequest request) {
@@ -61,7 +66,8 @@ public class TransactionService {
                 request.amount(),
                 request.accountId(),
                 null,
-                request.description()));
+                request.description(),
+                newAttemptId()));
     }
 
     public TransactionResponse transfer(TransferRequest request) {
@@ -71,7 +77,8 @@ public class TransactionService {
                 request.amount(),
                 request.sourceAccountId(),
                 request.destinationAccountId(),
-                request.description()));
+                request.description(),
+                newAttemptId()));
     }
 
     public Transaction getTransaction(String transactionId) {
@@ -89,6 +96,13 @@ public class TransactionService {
         try {
             future = transactionExecutor.submit(() -> processOnWorker(command));
         } catch (RejectedExecutionException exception) {
+            recordAttempt(
+                    command,
+                    TransactionAttemptOutcome.REQUEST_REJECTED,
+                    exception.getClass().getSimpleName(),
+                    "Transaction executor rejected the request",
+                    Thread.currentThread().getName(),
+                    elapsedMilliseconds(startTime));
             logTransaction(
                     "WARN",
                     command,
@@ -102,11 +116,32 @@ public class TransactionService {
         try {
             ProcessingResult result = future.get();
             if (result.rejection() != null) {
+                recordAttempt(
+                        command,
+                        TransactionAttemptOutcome.REJECTED,
+                        result.rejection().getClass().getSimpleName(),
+                        result.rejection().getMessage(),
+                        result.workerThreadName(),
+                        result.durationMs());
                 throw result.rejection();
             }
+            recordAttempt(
+                    command,
+                    TransactionAttemptOutcome.SUCCESS,
+                    "NONE",
+                    "Transaction completed",
+                    result.workerThreadName(),
+                    result.durationMs());
             return result.response();
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
+            recordAttempt(
+                    command,
+                    TransactionAttemptOutcome.UNCERTAIN,
+                    exception.getClass().getSimpleName(),
+                    "The transaction outcome is unknown; check the transaction ID",
+                    Thread.currentThread().getName(),
+                    elapsedMilliseconds(startTime));
             logTransaction(
                     "WARN",
                     command,
@@ -121,10 +156,24 @@ public class TransactionService {
                 throw runtimeException;
             }
             if (cause instanceof Error error) {
+                recordAttempt(
+                        command,
+                        TransactionAttemptOutcome.FAILED,
+                        error.getClass().getSimpleName(),
+                        "Unexpected processor error",
+                        Thread.currentThread().getName(),
+                        elapsedMilliseconds(startTime));
                 throw error;
             }
             throw new IllegalStateException("Transaction processing failed", cause);
         } catch (CancellationException exception) {
+            recordAttempt(
+                    command,
+                    TransactionAttemptOutcome.UNCERTAIN,
+                    exception.getClass().getSimpleName(),
+                    "The transaction outcome is unknown",
+                    Thread.currentThread().getName(),
+                    elapsedMilliseconds(startTime));
             logTransaction(
                     "WARN",
                     command,
@@ -139,8 +188,9 @@ public class TransactionService {
     private ProcessingResult processOnWorker(TransactionCommand command) {
         long startTime = System.nanoTime();
         LOGGER.debug(
-                "transactionId={} sourceAccountId={} destinationAccountId={} threadName={} "
+                "attemptId={} transactionId={} sourceAccountId={} destinationAccountId={} threadName={} "
                         + "operation={} result=STARTED durationMs=0 errorCategory=NONE",
+                logValue(command.attemptId()),
                 logValue(command.transactionId()),
                 logValue(command.sourceAccountId()),
                 logValue(command.destinationAccountId()),
@@ -167,6 +217,13 @@ public class TransactionService {
             }
             return result;
         } catch (DuplicateTransactionException exception) {
+            recordAttempt(
+                    command,
+                    TransactionAttemptOutcome.DUPLICATE,
+                    exception.getClass().getSimpleName(),
+                    exception.getMessage(),
+                    Thread.currentThread().getName(),
+                    elapsedMilliseconds(startTime));
             logTransaction(
                     "WARN",
                     command,
@@ -176,7 +233,25 @@ public class TransactionService {
                     null);
             throw exception;
         } catch (AccountNotFoundException | InvalidTransactionException exception) {
-            failureRecorder.record(command, exception);
+            try {
+                failureRecorder.record(command, exception);
+            } catch (RuntimeException recordFailure) {
+                LOGGER.error(
+                        "attemptId={} transactionId={} operation={} result=TRACEABILITY_LIMITATION "
+                                + "threadName={} errorCategory=FAILURE_RECORD_PERSISTENCE_FAILURE",
+                        logValue(command.attemptId()),
+                        logValue(command.transactionId()),
+                        command.transactionType(),
+                        logValue(Thread.currentThread().getName()),
+                        recordFailure);
+            }
+            recordAttempt(
+                    command,
+                    TransactionAttemptOutcome.REQUEST_REJECTED,
+                    exception.getClass().getSimpleName(),
+                    exception.getMessage(),
+                    Thread.currentThread().getName(),
+                    elapsedMilliseconds(startTime));
             logTransaction(
                     "WARN",
                     command,
@@ -186,7 +261,25 @@ public class TransactionService {
                     null);
             throw exception;
         } catch (RuntimeException exception) {
-            failureRecorder.recordFailed(command, exception);
+            try {
+                failureRecorder.recordFailed(command, exception);
+            } catch (RuntimeException recordFailure) {
+                LOGGER.error(
+                        "attemptId={} transactionId={} operation={} result=TRACEABILITY_LIMITATION "
+                                + "threadName={} errorCategory=FAILURE_RECORD_PERSISTENCE_FAILURE",
+                        logValue(command.attemptId()),
+                        logValue(command.transactionId()),
+                        command.transactionType(),
+                        logValue(Thread.currentThread().getName()),
+                        recordFailure);
+            }
+            recordAttempt(
+                    command,
+                    TransactionAttemptOutcome.FAILED,
+                    exception.getClass().getSimpleName(),
+                    "Unexpected processor failure",
+                    Thread.currentThread().getName(),
+                    elapsedMilliseconds(startTime));
             logTransaction(
                     "ERROR",
                     command,
@@ -205,9 +298,10 @@ public class TransactionService {
             long durationMs,
             String errorCategory,
             Throwable failure) {
-        String message = "transactionId={} sourceAccountId={} destinationAccountId={} "
+        String message = "attemptId={} transactionId={} sourceAccountId={} destinationAccountId={} "
                 + "threadName={} operation={} result={} durationMs={} errorCategory={}";
         Object[] fields = {
+                logValue(command.attemptId()),
                 logValue(command.transactionId()),
                 logValue(command.sourceAccountId()),
                 logValue(command.destinationAccountId()),
@@ -246,5 +340,29 @@ public class TransactionService {
 
     private long elapsedMilliseconds(long startTime) {
         return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime);
+    }
+
+    private String newAttemptId() {
+        return "ATT-" + java.util.UUID.randomUUID();
+    }
+
+    private void recordAttempt(
+            TransactionCommand command,
+            TransactionAttemptOutcome outcome,
+            String errorCategory,
+            String failureReason,
+            String threadName,
+            Long durationMs) {
+        attemptRecorder.record(
+                command.attemptId(),
+                command.transactionId(),
+                command.transactionType().name(),
+                command.sourceAccountId(),
+                command.destinationAccountId(),
+                outcome,
+                errorCategory,
+                failureReason,
+                threadName,
+                durationMs);
     }
 }

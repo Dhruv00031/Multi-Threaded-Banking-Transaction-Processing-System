@@ -73,6 +73,7 @@ class MySqlConcurrentTransactionIT {
     @AfterEach
     void removeOnlyTestRowsAfterWorkersFinish() {
         assertTrue(awaitExecutorIdle(30), "Banking executor did not become idle; test rows retained");
+        deleteAttemptRecords();
         deleteByTransactionIds("transaction_audit");
         deleteByTransactionIds("failed_transactions");
         deleteByTransactionIds("transactions");
@@ -191,6 +192,10 @@ class MySqlConcurrentTransactionIT {
             assertEquals(1L, auditCount(ids, "SUCCESS"));
             assertEquals(1L, auditCount(ids, "REJECTED"));
             assertEquals(2L, auditCountWithWorkerName(ids));
+            assertEquals(2L, attemptCount(ids));
+            assertEquals(2L, distinctAttemptCount(ids));
+            assertEquals(1L, attemptCount(ids, "SUCCESS"));
+            assertEquals(1L, attemptCount(ids, "REJECTED"));
             assertEquals(1L, jdbcTemplate.queryForObject(
                     "SELECT COUNT(*) FROM failed_transactions WHERE transaction_id IN ("
                             + placeholders(ids.size())
@@ -255,6 +260,10 @@ class MySqlConcurrentTransactionIT {
         assertEquals(1L, transactionCount(List.of(duplicatedId), "SUCCESS"));
         assertEquals(0L, failedRecordCount(List.of(duplicatedId)));
         assertEquals(1L, auditCount(List.of(duplicatedId)));
+        assertEquals(12L, attemptCount(List.of(duplicatedId)));
+        assertEquals(12L, distinctAttemptCount(List.of(duplicatedId)));
+        assertEquals(1L, attemptCount(List.of(duplicatedId), "SUCCESS"));
+        assertEquals(11L, attemptCount(List.of(duplicatedId), "DUPLICATE"));
     }
 
     private String createAccount(String initialBalance) {
@@ -400,6 +409,26 @@ class MySqlConcurrentTransactionIT {
                 append(ids.toArray(), eventType));
     }
 
+    private long attemptCount(List<String> ids) {
+        return countForIds("transaction_attempts", ids);
+    }
+
+    private long attemptCount(List<String> ids, String outcome) {
+        return jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM transaction_attempts WHERE transaction_id IN ("
+                        + placeholders(ids.size()) + ") AND outcome = ?",
+                Long.class,
+                append(ids.toArray(), outcome));
+    }
+
+    private long distinctAttemptCount(List<String> ids) {
+        return jdbcTemplate.queryForObject(
+                "SELECT COUNT(DISTINCT attempt_id) FROM transaction_attempts "
+                        + "WHERE transaction_id IN (" + placeholders(ids.size()) + ")",
+                Long.class,
+                ids.toArray());
+    }
+
     private long auditCountWithWorkerName(List<String> ids) {
         return jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM transaction_audit WHERE transaction_id IN ("
@@ -441,6 +470,10 @@ class MySqlConcurrentTransactionIT {
 
     private void deleteByTransactionIds(String table) {
         deleteByIds(table, "transaction_id", transactionIds);
+    }
+
+    private void deleteAttemptRecords() {
+        deleteByIds("transaction_attempts", "transaction_id", transactionIds);
     }
 
     private void deleteByIds(String table, String column, List<String> ids) {

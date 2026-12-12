@@ -3,6 +3,8 @@ package com.banking.exception;
 import com.banking.service.AccountService;
 import com.banking.service.CustomerService;
 import com.banking.service.TransactionService;
+import com.banking.service.TransactionAttemptRecorder;
+import com.banking.enums.TransactionAttemptOutcome;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -11,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -31,6 +34,9 @@ class GlobalExceptionHandlerTest {
     @MockBean
     private TransactionService transactionService;
 
+    @MockBean
+    private TransactionAttemptRecorder transactionAttemptRecorder;
+
     @Test
     void nonexistentEndpointReturnsConsistentNotFoundResponse() throws Exception {
         mockMvc.perform(get("/api/does-not-exist"))
@@ -49,6 +55,19 @@ class GlobalExceptionHandlerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.path").value("/api/transactions/deposit"));
+
+        verify(transactionAttemptRecorder).record(
+                org.mockito.ArgumentMatchers.argThat(attemptId ->
+                        attemptId != null && attemptId.startsWith("ATT-")),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq("DEPOSIT"),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq(TransactionAttemptOutcome.REQUEST_REJECTED),
+                org.mockito.ArgumentMatchers.eq("ValidationFailure"),
+                org.mockito.ArgumentMatchers.eq("Request validation failed"),
+                org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.eq(0L));
     }
 
     @Test
@@ -75,5 +94,27 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.status").value(503))
                 .andExpect(jsonPath("$.message").value(
                         "Transaction processing is temporarily unavailable; please try again later"));
+    }
+
+    @Test
+    void malformedTransactionRequestRecordsRequestRejectedAttempt() throws Exception {
+        mockMvc.perform(post("/api/transactions/withdraw")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{not-json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        verify(transactionAttemptRecorder).record(
+                org.mockito.ArgumentMatchers.argThat(attemptId ->
+                        attemptId != null && attemptId.startsWith("ATT-")),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq("WITHDRAWAL"),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq(TransactionAttemptOutcome.REQUEST_REJECTED),
+                org.mockito.ArgumentMatchers.eq("MalformedRequest"),
+                org.mockito.ArgumentMatchers.eq("Request body is missing or malformed"),
+                org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.eq(0L));
     }
 }

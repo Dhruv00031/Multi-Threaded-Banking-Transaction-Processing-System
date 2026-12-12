@@ -62,6 +62,7 @@ class MySqlTransactionRollbackIT {
 
     @AfterEach
     void removeOnlyRowsCreatedByThisTest() {
+        jdbcTemplate.update("DELETE FROM transaction_attempts WHERE transaction_id = ?", transactionId);
         jdbcTemplate.update("DELETE FROM transaction_audit WHERE transaction_id = ?", transactionId);
         jdbcTemplate.update("DELETE FROM failed_transactions WHERE transaction_id = ?", transactionId);
         jdbcTemplate.update("DELETE FROM transactions WHERE transaction_id = ?", transactionId);

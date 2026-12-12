@@ -107,6 +107,7 @@ public class TransactionProcessor {
         updateTransactionStatus(command.transactionId(), TransactionStatus.SUCCESS);
         saveAudit(command, "SUCCESS", "Transaction completed", startTime);
 
+        long durationMs = (System.nanoTime() - startTime) / 1_000_000;
         return new ProcessingResult(
                 new TransactionResponse(
                         command.transactionId(),
@@ -121,7 +122,9 @@ public class TransactionProcessor {
                                 .orElseThrow(() -> new IllegalStateException(
                                         "Completed transaction could not be retrieved"))
                                 .createdAt()),
-                null);
+                null,
+                Thread.currentThread().getName(),
+                durationMs);
     }
 
     private void validateCommand(TransactionCommand command) {
@@ -206,7 +209,11 @@ public class TransactionProcessor {
                 rejection.getMessage(),
                 LocalDateTime.now()));
         saveAudit(command, "REJECTED", rejection.getMessage(), startTime);
-        return new ProcessingResult(null, rejection);
+        return new ProcessingResult(
+                null,
+                rejection,
+                Thread.currentThread().getName(),
+                (System.nanoTime() - startTime) / 1_000_000);
     }
 
     private void saveAudit(
