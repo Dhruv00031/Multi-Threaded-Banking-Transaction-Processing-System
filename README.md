@@ -163,7 +163,20 @@ Errors use this consistent shape:
 For a rejected transaction such as insufficient funds or an inactive account,
 the transaction is stored as `REJECTED` with a failure record and audit event.
 Validation failures and invalid same-account transfers are rejected before
-processing and do not change balances.
+processing and do not change balances. Request validation, missing accounts,
+duplicate IDs, and executor rejections do not create a second transaction
+record: validation and foreign-key constraints prevent records for some of
+these cases, duplicate IDs already refer to the original transaction, and
+executor-rejected work is never accepted for processing.
+
+The application uses SLF4J with Spring Boot's default Logback backend. Worker
+logs use key-value fields for transaction ID, relevant account IDs, worker
+thread, operation, result, duration, and error category. Successful committed
+transactions are logged at `INFO`, business/duplicate/executor rejections at
+`WARN`, and unexpected processor failures at `ERROR`; request validation
+rejections are logged at `WARN` without logging amount or description.
+Application logs are separate from the durable `transaction_audit` and
+`failed_transactions` business records.
 
 If a caller is interrupted while waiting for an accepted transaction, the
 worker is not cancelled. The transaction may still complete, so the `503`
@@ -312,6 +325,7 @@ The scenarios verify actual MySQL state:
 | --- | ---: | --- |
 | Concurrent deposits | 50 deposits of 100 to an account starting at 10,000 | Balance 15,000; all 50 successful and audited |
 | Concurrent withdrawals | 20 withdrawals of 100 from an account starting at 1,000 | 10 successful, 10 insufficient-funds rejections; balance 0 |
+| Mandatory competing withdrawals | 7,000 and 5,000 withdrawals against 10,000, repeated in 10 synchronized rounds | Exactly one success and one insufficient-funds rejection per round; final balance 3,000 or 5,000 |
 | Opposing transfers | 25 transfers of 100 in each direction between accounts starting at 10,000 each | All 50 successful; final balances 10,000 each |
 | Duplicate transaction ID | 12 simultaneous identical deposits | Exactly one deposit applied and one successful record; other requests return duplicate errors |
 | Executor saturation | Two occupied workers and two queued tasks | Next banking request receives an unavailable error; balance and transaction table remain unchanged |
@@ -323,6 +337,13 @@ bounded waits and checks worker thread names in audit records. The database
 non-negative-balance constraint is checked against real MySQL using only the
 isolated test account.
 
+The mandatory competing-withdrawal scenario uses a test-owned account and
+unique transaction IDs for each round. Each round verifies one `SUCCESS`,
+one `REJECTED`, one insufficient-balance failure record, two worker audit
+records, and the reconciled nonnegative final balance before resetting the
+account for the next round. The account reset is a test-only SQL update after
+the prior round's workers have completed.
+
 The negative-balance assertion accounts for the Spring JDBC exception
 translation observed with MySQL 8.4: error 3819 and SQLSTATE `HY000` are
 surfaced as `UncategorizedSQLException`. The test inspects the underlying
@@ -330,10 +351,11 @@ surfaced as `UncategorizedSQLException`. The test inspects the underlying
 `chk_accounts_balance_nonnegative` constraint name, then confirms the
 isolated account balance remains zero.
 
-### Reported local verification results
+### Previously reported local verification results
 
 The following results were reported from local runs using the dedicated
-`banking_test_db` database:
+`banking_test_db` database, before the Phase 7A mandatory withdrawal scenario
+was added:
 
 | Verification | Result |
 | --- | --- |
@@ -343,6 +365,11 @@ The following results were reported from local runs using the dedicated
 | MySQL rollback regression test | 1 passed |
 | Performance benchmark transactions | 3,200 completed successfully across six workloads |
 | Business rejections / executor rejections / unexpected failures in benchmark | 0 / 0 / 0 |
+
+In Phase 7A, the regular Maven suite was rerun with 25 passing tests. The
+new ten-round mandatory withdrawal integration scenario has compiled but has
+not yet been run against MySQL; see the commands below and in the Phase 7A
+report.
 
 Benchmark configuration: 10 client threads, 5 banking worker threads, and a
 queue capacity of 100.

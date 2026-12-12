@@ -144,6 +144,67 @@ class MySqlConcurrentTransactionIT {
     }
 
     @Test
+    void competingSevenThousandAndFiveThousandWithdrawalsNeverBothSucceed() throws Exception {
+        String accountId = createAccount("10000.00");
+
+        for (int round = 0; round < 10; round++) {
+            if (round > 0) {
+                jdbcTemplate.update(
+                        "UPDATE accounts SET balance = 10000.00 WHERE account_id = ?",
+                        accountId);
+            }
+            List<String> ids = createTransactionIds("RACE-" + round, 2);
+            List<Callable<Attempt>> requests = List.of(
+                    () -> attempt(() -> transactionService.withdraw(new WithdrawalRequest(
+                            ids.get(0),
+                            accountId,
+                            new BigDecimal("7000.00"),
+                            "Mandatory competing withdrawal A"))),
+                    () -> attempt(() -> transactionService.withdraw(new WithdrawalRequest(
+                            ids.get(1),
+                            accountId,
+                            new BigDecimal("5000.00"),
+                            "Mandatory competing withdrawal B"))));
+
+            List<Attempt> results = runTogether(requests);
+
+            assertEquals(1, successfulCount(results), "Exactly one withdrawal must succeed");
+            assertEquals(1, failureCount(results, InsufficientBalanceException.class),
+                    "Exactly one withdrawal must be rejected for insufficient funds");
+            assertEquals(0, unexpectedFailureCount(results, InsufficientBalanceException.class));
+
+            BigDecimal finalBalance = accountBalance(accountId);
+            assertTrue(
+                    finalBalance.equals(new BigDecimal("3000.00"))
+                            || finalBalance.equals(new BigDecimal("5000.00")),
+                    "Final balance must reflect exactly one completed withdrawal");
+            assertTrue(finalBalance.signum() >= 0, "Balance must never become negative");
+
+            assertEquals(1L, transactionCount(ids, "SUCCESS"));
+            assertEquals(1L, transactionCount(ids, "REJECTED"));
+            for (int index = 0; index < ids.size(); index++) {
+                String expectedStatus = results.get(index).failure() == null ? "SUCCESS" : "REJECTED";
+                assertEquals(expectedStatus, transactionStatus(ids.get(index)));
+            }
+            assertEquals(1L, failedRecordCount(ids));
+            assertEquals(2L, auditCount(ids));
+            assertEquals(1L, auditCount(ids, "SUCCESS"));
+            assertEquals(1L, auditCount(ids, "REJECTED"));
+            assertEquals(2L, auditCountWithWorkerName(ids));
+            assertEquals(1L, jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM failed_transactions WHERE transaction_id IN ("
+                            + placeholders(ids.size())
+                            + ") AND error_category = ? AND failure_reason LIKE '%insufficient funds%'",
+                    Long.class,
+                    append(ids.toArray(), InsufficientBalanceException.class.getSimpleName())));
+            assertEquals(0L, jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM accounts WHERE account_id = ? AND balance < 0",
+                    Long.class,
+                    accountId));
+        }
+    }
+
+    @Test
     void opposingConcurrentTransfersPreserveBalancesAndUseWorkerAudits() throws Exception {
         String accountA = createAccount("10000.00");
         String accountB = createAccount("10000.00");
@@ -316,12 +377,27 @@ class MySqlConcurrentTransactionIT {
         return countForIds("transactions", ids);
     }
 
+    private String transactionStatus(String transactionId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT status FROM transactions WHERE transaction_id = ?",
+                String.class,
+                transactionId);
+    }
+
     private long failedRecordCount(List<String> ids) {
         return countForIds("failed_transactions", ids);
     }
 
     private long auditCount(List<String> ids) {
         return countForIds("transaction_audit", ids);
+    }
+
+    private long auditCount(List<String> ids, String eventType) {
+        return jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM transaction_audit WHERE transaction_id IN ("
+                        + placeholders(ids.size()) + ") AND event_type = ?",
+                Long.class,
+                append(ids.toArray(), eventType));
     }
 
     private long auditCountWithWorkerName(List<String> ids) {

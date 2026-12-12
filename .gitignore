@@ -20,3 +20,6 @@
 # Operating system files
 .DS_Store
 Thumbs.db
+
+#Docs
+docs/Assignment_Banking_Transaction_System*.pdf

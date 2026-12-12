@@ -23,22 +23,27 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.same;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TransactionServiceConcurrencyTest {
 
     private TransactionExecutor executor;
     private TransactionProcessor transactionProcessor;
+    private TransactionFailureRecorder failureRecorder;
     private TransactionService transactionService;
 
     @BeforeEach
     void setUp() {
         executor = new TransactionExecutor(1, 2, 2);
         transactionProcessor = mock(TransactionProcessor.class);
+        failureRecorder = mock(TransactionFailureRecorder.class);
         transactionService = new TransactionService(
                 executor,
                 transactionProcessor,
-                mock(TransactionFailureRecorder.class),
+                failureRecorder,
                 mock(TransactionRepository.class));
     }
 
@@ -73,9 +78,9 @@ class TransactionServiceConcurrencyTest {
     }
 
     @Test
-    void unwrapsFutureAndPreservesBusinessException() {
+    void preservesBusinessRejectionReturnedByWorker() {
         InsufficientBalanceException failure = new InsufficientBalanceException("ACC-1");
-        when(transactionProcessor.process(any())).thenThrow(failure);
+        when(transactionProcessor.process(any())).thenReturn(new ProcessingResult(null, failure));
 
         InsufficientBalanceException actual = org.junit.jupiter.api.Assertions.assertThrows(
                 InsufficientBalanceException.class,
@@ -83,6 +88,21 @@ class TransactionServiceConcurrencyTest {
                         "TXN-2", "ACC-1", new BigDecimal("10.00"), null)));
 
         assertSame(failure, actual);
+        verify(failureRecorder, never()).recordFailed(any(), any());
+    }
+
+    @Test
+    void unexpectedWorkerRuntimeFailureIsRecordedAndPreserved() {
+        IllegalArgumentException failure = new IllegalArgumentException("unexpected processor failure");
+        when(transactionProcessor.process(any())).thenThrow(failure);
+
+        IllegalArgumentException actual = org.junit.jupiter.api.Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> transactionService.deposit(new DepositRequest(
+                        "TXN-UNEXPECTED", "ACC-1", new BigDecimal("10.00"), null)));
+
+        assertSame(failure, actual);
+        verify(failureRecorder).recordFailed(any(), same(failure));
     }
 
     @Test
