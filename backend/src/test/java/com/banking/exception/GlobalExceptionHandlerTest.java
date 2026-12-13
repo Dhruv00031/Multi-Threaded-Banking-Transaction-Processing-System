@@ -2,6 +2,7 @@ package com.banking.exception;
 
 import com.banking.service.AccountService;
 import com.banking.service.CustomerService;
+import com.banking.service.ReportService;
 import com.banking.service.TransactionService;
 import com.banking.service.TransactionAttemptRecorder;
 import com.banking.enums.TransactionAttemptOutcome;
@@ -33,6 +34,9 @@ class GlobalExceptionHandlerTest {
 
     @MockBean
     private TransactionService transactionService;
+
+    @MockBean
+    private ReportService reportService;
 
     @MockBean
     private TransactionAttemptRecorder transactionAttemptRecorder;

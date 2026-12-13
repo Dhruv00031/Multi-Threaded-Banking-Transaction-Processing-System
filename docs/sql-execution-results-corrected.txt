@@ -1,0 +1,171 @@
+mysql> SOURCE D:/Newgen project/database/reports.sql;
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
++--------------+---------------+--------------------+------------------------------+-------------------------------------+
+| account_id   | customer_id   | customer_name      | successful_transaction_count | total_successful_transaction_amount |
++--------------+---------------+--------------------+------------------------------+-------------------------------------+
+| LOAD-ACC-001 | LOAD-CUST-001 | Load Test Customer |                          101 |                            10500.00 |
++--------------+---------------+--------------------+------------------------------+-------------------------------------+
+1 row in set (0.01 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Empty set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
++------------------+------------------+------------------------------+-------------------------------------+
+| transaction_date | transaction_type | successful_transaction_count | total_successful_transaction_amount |
++------------------+------------------+------------------------------+-------------------------------------+
+| 2026-12-13       | DEPOSIT          |                            1 |                              500.00 |
+| 2026-11-28       | DEPOSIT          |                          100 |                            10000.00 |
++------------------+------------------+------------------------------+-------------------------------------+
+2 rows in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
++--------------+---------------+--------------------+------------------------------+-------------------------------------+
+| account_id   | customer_id   | customer_name      | successful_transaction_count | total_successful_transaction_amount |
++--------------+---------------+--------------------+------------------------------+-------------------------------------+
+| LOAD-ACC-001 | LOAD-CUST-001 | Load Test Customer |                          101 |                            10500.00 |
++--------------+---------------+--------------------+------------------------------+-------------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+Statement prepared
+
+Empty set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> SOURCE D:/Newgen project/database/query_analysis.sql;
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
++----+--------------+------------+------------+--------+---------------------------------------------------------------------------------------------------------------+--------------------------------------+---------+----------------------------------+------+----------+---------------------------------------------------------+
+| id | select_type  | table      | partitions | type   | possible_keys                                                                                                 | key                                  | key_len | ref                              | rows | filtered | Extra                                                   |
++----+--------------+------------+------------+--------+---------------------------------------------------------------------------------------------------------------+--------------------------------------+---------+----------------------------------+------+----------+---------------------------------------------------------+
+|  1 | PRIMARY      | t          | NULL       | range  | PRIMARY,idx_transactions_created_at,idx_transactions_type_status_created,idx_transactions_status_created_type | idx_transactions_created_at          | 4       | NULL                             |  101 |     1.00 | Using index condition; Using where; Backward index scan |
+|  1 | PRIMARY      | <derived2> | NULL       | eq_ref | <auto_distinct_key>                                                                                           | <auto_distinct_key>                  | 258     | banking_test_db.t.transaction_id |    1 |   100.00 | Using index                                             |
+|  2 | DERIVED      | a          | NULL       | ref    | PRIMARY,idx_accounts_customer                                                                                 | idx_accounts_customer                | 146     | const                            |    1 |   100.00 | Using index                                             |
+|  2 | DERIVED      | t          | NULL       | ref    | idx_transactions_source_created                                                                               | idx_transactions_source_created      | 147     | banking_test_db.a.account_id     |  101 |   100.00 | Using index                                             |
+|  3 | UNION        | a          | NULL       | ref    | PRIMARY,idx_accounts_customer                                                                                 | idx_accounts_customer                | 146     | const                            |    1 |   100.00 | Using index                                             |
+|  3 | UNION        | t          | NULL       | ref    | idx_transactions_destination_created                                                                          | idx_transactions_destination_created | 147     | banking_test_db.a.account_id     |  101 |   100.00 | Using index                                             |
+|  4 | UNION RESULT | <union2,3> | NULL       | ALL    | NULL                                                                                                          | NULL                                 | NULL    | NULL                             | NULL |     NULL | Using temporary                                         |
++----+--------------+------------+------------+--------+---------------------------------------------------------------------------------------------------------------+--------------------------------------+---------+----------------------------------+------+----------+---------------------------------------------------------+
+7 rows in set, 1 warning (0.00 sec)
+
+Note (Code 1003): with `customer_transactions` as (/* select#2 */ select `banking_test_db`.`t`.`transaction_id` AS `transaction_id` from `banking_test_db`.`accounts` `a` join `banking_test_db`.`transactions` `t` where ((`banking_test_db`.`t`.`source_account_id` = `banking_test_db`.`a`.`account_id`) and (`banking_test_db`.`a`.`customer_id` = 'LOAD-CUST-001')) union /* select#3 */ select `banking_test_db`.`t`.`transaction_id` AS `transaction_id` from `banking_test_db`.`accounts` `a` join `banking_test_db`.`transactions` `t` where ((`banking_test_db`.`t`.`destination_account_id` = `banking_test_db`.`a`.`account_id`) and (`banking_test_db`.`a`.`customer_id` = 'LOAD-CUST-001'))) /* select#1 */ select `banking_test_db`.`t`.`transaction_id` AS `transaction_id`,`banking_test_db`.`t`.`transaction_type` AS `transaction_type`,`banking_test_db`.`t`.`amount` AS `amount`,`banking_test_db`.`t`.`source_account_id` AS `source_account_id`,`banking_test_db`.`t`.`destination_account_id` AS `destination_account_id`,`banking_test_db`.`t`.`status` AS `status`,`banking_test_db`.`t`.`description` AS `description`,`banking_test_db`.`t`.`created_at` AS `created_at` from `customer_transactions` `ct` join `banking_test_db`.`transactions` `t` where ((`ct`.`transaction_id` = `banking_test_db`.`t`.`transaction_id`) and (`banking_test_db`.`t`.`status` = 'SUCCESS') and (`banking_test_db`.`t`.`transaction_type` = 'DEPOSIT') and (`banking_test_db`.`t`.`created_at` >= TIMESTAMP'2026-11-28 00:00:00') and (`banking_test_db`.`t`.`created_at` < TIMESTAMP'2026-12-14 00:00:00')) order by `banking_test_db`.`t`.`created_at` desc,`banking_test_db`.`t`.`transaction_id` desc limit 0,20
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
++----+-------------+-------+------------+------+-------------------------------------------------------------------------------------------------------+------+---------+------+------+----------+----------------------------------------------+
+| id | select_type | table | partitions | type | possible_keys                                                                                         | key  | key_len | ref  | rows | filtered | Extra                                        |
++----+-------------+-------+------------+------+-------------------------------------------------------------------------------------------------------+------+---------+------+------+----------+----------------------------------------------+
+|  1 | SIMPLE      | t     | NULL       | ALL  | idx_transactions_created_at,idx_transactions_type_status_created,idx_transactions_status_created_type | NULL | NULL    | NULL |  101 |   100.00 | Using where; Using temporary; Using filesort |
++----+-------------+-------+------------+------+-------------------------------------------------------------------------------------------------------+------+---------+------+------+----------+----------------------------------------------+
+1 row in set, 1 warning (0.00 sec)
+
+Note (Code 1003): /* select#1 */ select cast(`banking_test_db`.`t`.`created_at` as date) AS `transaction_date`,`banking_test_db`.`t`.`transaction_type` AS `transaction_type`,count(0) AS `successful_transaction_count`,sum(`banking_test_db`.`t`.`amount`) AS `total_successful_transaction_amount` from `banking_test_db`.`transactions` `t` where ((`banking_test_db`.`t`.`status` = 'SUCCESS') and (`banking_test_db`.`t`.`created_at` >= TIMESTAMP'2026-01-01 00:00:00') and (`banking_test_db`.`t`.`created_at` < TIMESTAMP'2027-01-01 00:00:00')) group by cast(`banking_test_db`.`t`.`created_at` as date) desc,`banking_test_db`.`t`.`transaction_type` order by `transaction_date` desc,`banking_test_db`.`t`.`transaction_type`
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
++----+--------------+--------------+------------+--------+----------------------------------------------------------------------------------------------------------------+---------------------------------+---------+-------------------------------+------+----------+----------------------------------------------+
+| id | select_type  | table        | partitions | type   | possible_keys                                                                                                  | key                             | key_len | ref                           | rows | filtered | Extra                                        |
++----+--------------+--------------+------------+--------+----------------------------------------------------------------------------------------------------------------+---------------------------------+---------+-------------------------------+------+----------+----------------------------------------------+
+|  1 | PRIMARY      | a            | NULL       | index  | PRIMARY,idx_accounts_customer                                                                                  | idx_accounts_customer           | 146     | NULL                          |    1 |   100.00 | Using index; Using temporary; Using filesort |
+|  1 | PRIMARY      | c            | NULL       | eq_ref | PRIMARY                                                                                                        | PRIMARY                         | 146     | banking_test_db.a.customer_id |    1 |   100.00 | NULL                                         |
+|  1 | PRIMARY      | <derived2>   | NULL       | ref    | <auto_key1>                                                                                                    | <auto_key1>                     | 147     | banking_test_db.a.account_id  |   10 |   100.00 | NULL                                         |
+|  2 | DERIVED      | transactions | NULL       | range  | idx_transactions_type_status_created,idx_transactions_source_created,idx_transactions_status_created_type      | idx_transactions_source_created | 147     | NULL                          |    1 |     5.00 | Using index condition; Using where           |
+|  3 | UNION        | transactions | NULL       | ALL    | idx_transactions_type_status_created,idx_transactions_destination_created,idx_transactions_status_created_type | NULL                            | NULL    | NULL                          |  101 |   100.00 | Using where                                  |
+|  4 | UNION RESULT | <union2,3>   | NULL       | ALL    | NULL                                                                                                           | NULL                            | NULL    | NULL                          | NULL |     NULL | Using temporary                              |
++----+--------------+--------------+------------+--------+----------------------------------------------------------------------------------------------------------------+---------------------------------+---------+-------------------------------+------+----------+----------------------------------------------+
+6 rows in set, 1 warning (0.00 sec)
+
+Note (Code 1003): with `account_activity` as (/* select#2 */ select `banking_test_db`.`transactions`.`transaction_id` AS `transaction_id`,`banking_test_db`.`transactions`.`source_account_id` AS `account_id`,`banking_test_db`.`transactions`.`amount` AS `amount` from `banking_test_db`.`transactions` where ((`banking_test_db`.`transactions`.`status` = 'SUCCESS') and (`banking_test_db`.`transactions`.`transaction_type` in ('WITHDRAWAL','TRANSFER')) and (`banking_test_db`.`transactions`.`source_account_id` is not null)) union /* select#3 */ select `banking_test_db`.`transactions`.`transaction_id` AS `transaction_id`,`banking_test_db`.`transactions`.`destination_account_id` AS `account_id`,`banking_test_db`.`transactions`.`amount` AS `amount` from `banking_test_db`.`transactions` where ((`banking_test_db`.`transactions`.`status` = 'SUCCESS') and (`banking_test_db`.`transactions`.`transaction_type` in ('DEPOSIT','TRANSFER')) and (`banking_test_db`.`transactions`.`destination_account_id` is not null))) /* select#1 */ select `banking_test_db`.`a`.`account_id` AS `account_id`,`banking_test_db`.`a`.`customer_id` AS `customer_id`,`banking_test_db`.`c`.`full_name` AS `full_name`,count(0) AS `successful_transaction_count`,sum(`aa`.`amount`) AS `total_successful_transaction_amount` from `account_activity` `aa` join `banking_test_db`.`accounts` `a` join `banking_test_db`.`customers` `c` where ((`aa`.`account_id` = `banking_test_db`.`a`.`account_id`) and (`banking_test_db`.`c`.`customer_id` = `banking_test_db`.`a`.`customer_id`)) group by `banking_test_db`.`a`.`account_id`,`banking_test_db`.`a`.`customer_id` order by `successful_transaction_count` desc,`banking_test_db`.`a`.`account_id` limit 10
+Query OK, 0 rows affected (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> NOTEE;

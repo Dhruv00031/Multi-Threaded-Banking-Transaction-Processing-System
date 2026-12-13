@@ -322,6 +322,55 @@ the condition is logged. Running worker tasks are interrupted on forced
 shutdown; their database operation outcome depends on where processing was
 interrupted.
 
+## Read-only SQL reports
+
+The five required MySQL reports are implemented in `database/reports.sql` and
+exposed through read-only endpoints:
+
+| Method and URL | Result |
+|---|---|
+| `GET /api/reports/top-accounts` | Top 10 accounts by successful per-account transaction activity |
+| `GET /api/reports/failure-reasons` | Financial failures grouped by category, reason, and status |
+| `GET /api/reports/daily-transactions?fromDate=2026-01-01&toDate=2026-01-31` | Successful daily amounts by transaction type |
+| `GET /api/reports/high-volume-accounts?minTransactions=100&page=0&size=20` | Accounts with more than N successful transactions |
+| `GET /api/reports/customers/{customerId}/transactions?page=0&size=20` | Paginated customer-associated history; optional filters include transaction type, status, and date range |
+
+Pages are zero-based, default to 20 rows, and are limited to 100. Date
+`toDate` is inclusive at the API boundary and converted to an exclusive
+next-day bound. Dates use the MySQL/JDBC session timezone. Transfers contribute
+to both participating accounts for account activity, but contribute once to
+system-wide daily totals. A transfer between two accounts belonging to one
+customer appears once in that customer's history. Report definitions,
+parameter behavior, query/index rationale, migration guidance, and query-plan
+instructions are documented in
+[`docs/sql-analysis.md`](./docs/sql-analysis.md).
+
+For an existing schema, apply `database/reporting_indexes_migration.sql`
+explicitly to add the `idx_transactions_status_created_type` index for
+date-filtered daily reporting. Fresh installs already receive it from
+`database/indexes.sql`. The migration checks for the index before creating it
+and does not modify transaction data. Three `EXPLAIN` statements are provided
+in `database/query_analysis.sql`. Final manual verification against
+`banking_test_db` is recorded in
+[`docs/sql-execution-results-final.txt`](./docs/sql-execution-results-final.txt)
+and summarized in [`docs/sql-analysis.md`](./docs/sql-analysis.md). All five
+standalone reports and all three EXPLAIN queries completed with zero SQL
+execution errors. The previous date-conversion warnings no longer appear;
+the three EXPLAIN statements emit informational Note Code 1003 rewritten-query
+messages.
+
+The verified report data includes `LOAD-ACC-001` with 101 successful
+transactions totaling `10500.00`, 100 deposits totaling `10000.00` on
+2026-11-28, and one deposit of `500.00` on 2026-12-13. Failure reporting
+returned no records, and the first customer-history page returned 20 records
+for `LOAD-CUST-001`. Use that ID to reproduce the test-database history; the
+standalone report's demonstration default remains `CUST-1001`.
+
+The dataset contains only 101 recorded transactions. These query plans do not
+establish production-scale performance or measured index improvement. Repeat
+the analysis with representative large-scale data during the future
+50,000-transaction benchmark phase.
+
 ## Testing
 
 Run the unit, MVC, and executor tests from `backend`:
@@ -425,6 +474,28 @@ one `REJECTED`, one insufficient-balance failure record, two worker audit
 records, and the reconciled nonnegative final balance before resetting the
 account for the next round. The account reset is a test-only SQL update after
 the prior round's workers have completed.
+
+### Opt-in MySQL report integration tests
+
+`MySqlReportsIT` verifies the reporting SQL against real MySQL with
+UUID-isolated fixture records. It checks account activity, successful daily
+totals, financial failure grouping, customer history and transfer
+deduplication, filters, and pagination. It cleans up only rows created by its
+own test invocation. Use the dedicated `banking_test_db` database with the
+schema and `transaction_attempts` table installed; report-index migration is
+recommended before evaluating query plans.
+
+From `backend`, with `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` configured:
+
+```powershell
+$env:DB_URL = 'jdbc:mysql://localhost:3306/banking_test_db'
+$env:DB_INTEGRATION_TESTS = 'true'
+& 'D:\apache-maven-3.10.2-bin\apache-maven-3.10.2\bin\mvn.cmd' `
+  '-Dtest=MySqlReportsIT' test
+```
+
+This command is provided for manual verification; no MySQL report test or
+query-plan execution is claimed unless its run is separately recorded.
 
 The negative-balance assertion accounts for the Spring JDBC exception
 translation observed with MySQL 8.4: error 3819 and SQLSTATE `HY000` are
@@ -598,14 +669,16 @@ It does not claim that the transaction failed or was rolled back solely because
 the browser connection was lost.
 
 The transaction enquiry page only exposes transaction records through the
-existing `GET /api/transactions/{transactionId}` endpoint. The backend does
-not currently provide transaction history, audit-log listing, or failed
-transaction listing. Those features are not fabricated in the frontend.
+existing `GET /api/transactions/{transactionId}` endpoint. The backend now
+provides a paginated customer transaction-history report, but the frontend
+does not yet display it. Audit-log listing, failed-transaction listing, and
+historical benchmark-result endpoints remain unimplemented.
 
-Future attempt-history frontend work should use read-only, paginated APIs for:
-transaction-attempt history, transaction-audit records, failed transactions,
-the five assignment SQL reports, and recorded historical benchmark runs.
-No unrestricted attempt search or workload-generation endpoint is needed.
+Future reporting UI work can consume the five read-only report APIs described
+above. Additional transaction-attempt history, transaction-audit, failed-
+transaction, and historical benchmark-result APIs should be read-only and
+paginated. No unrestricted attempt search or workload-generation endpoint is
+needed.
 
 ### Frontend verification
 
@@ -632,8 +705,12 @@ can be stopped with `Ctrl+C`.
   queued work, so this is not a durable job-processing system.
 - Opt-in MySQL tests exercise the listed concurrency cases, but do not cover
   every interleaving, database failure mode, or production workload.
+- The five assignment reports and their read-only APIs are implemented;
+  persistent audit/failure listing APIs, historical benchmark-result APIs,
+  collected query-plan evidence, and a 50,000-transaction benchmark remain
+  future work.
 - Performance measurements depend on the local JVM, database, hardware,
   configuration, and data. They are not production capacity guarantees.
-- Authentication/authorization, transaction history, audit-log listing,
-  failed-transaction listing, and production deployment configuration are not
-  implemented in this phase.
+- Authentication/authorization, frontend display of paginated transaction
+  history/reports, audit-log listing, failed-transaction listing, and
+  production deployment configuration are not implemented in this phase.

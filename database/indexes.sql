@@ -7,6 +7,9 @@ CREATE INDEX idx_transactions_created_at
 CREATE INDEX idx_transactions_type_status_created
     ON transactions (transaction_type, status, created_at);
 
+CREATE INDEX idx_transactions_status_created_type
+    ON transactions (status, created_at, transaction_type);
+
 CREATE INDEX idx_transactions_source_created
     ON transactions (source_account_id, created_at);
 

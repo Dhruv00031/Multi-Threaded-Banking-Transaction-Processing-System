@@ -6,9 +6,6 @@ import com.banking.dto.TransferRequest;
 import com.banking.dto.WithdrawalRequest;
 import com.banking.enums.TransactionAttemptOutcome;
 import com.banking.service.TransactionAttemptRecorder;
-import com.banking.dto.DepositRequest;
-import com.banking.dto.TransferRequest;
-import com.banking.dto.WithdrawalRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
@@ -18,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -82,6 +80,23 @@ public class GlobalExceptionHandler {
             InvalidTransactionException exception,
             HttpServletRequest request) {
         return error(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidReportParameterException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidReportParameter(
+            InvalidReportParameterException exception,
+            HttpServletRequest request) {
+        return error(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidParameterType(
+            MethodArgumentTypeMismatchException exception,
+            HttpServletRequest request) {
+        return error(
+                HttpStatus.BAD_REQUEST,
+                "Invalid value for parameter '" + exception.getName() + "'",
+                request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
