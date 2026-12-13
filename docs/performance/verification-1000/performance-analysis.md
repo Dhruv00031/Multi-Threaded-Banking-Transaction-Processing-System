@@ -1,0 +1,24 @@
+# Large-Scale Benchmark Results
+
+Generated from recorded runs at 2026-12-13T17:44:30.029864800Z. Only completed runs with reconciled balances are included in the comparison. No unmeasured values are filled in.
+
+| Run | Workers | Client threads | Operations | Fingerprint | Successes | Business rejected | Duplicate | Executor rejected | Unexpected | Uncertain | Elapsed ms | Success TPS | Attempted TPS | Avg ms | P95 ms | P99 ms | Integrity |
+|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+|1a991d75bbde|1|40|100|0b1d9cc747664359fe6f791e9d43355d19e26247bfd6c5772269bc568fd88d80|100|0|0|0|0|0|2732|36.593|36.593|849.105|1236.818|1260.297|reconciled|
+|8e06acf7b1f9|1|40|1000|39d2977a6b4c588ebd27807c498bd7ff73cd72b3c1d34253f6458cc60202efe1|1000|0|0|0|0|0|11326|88.291|88.291|447.567|1017.050|1145.282|reconciled|
+
+## Scaling comparison
+
+Comparison key: operation count and workload fingerprint. Speedup is successful TPS relative to the 1-worker run; efficiency is speedup divided by worker count. These values are omitted until a matching baseline exists.
+
+| Run | Workers | Speedup | Parallel efficiency | Average latency change |
+|---|---:|---:|---:|---:|
+|8e06acf7b1f9|1|1.000|100.000%|0.000%|
+
+## Scaling comparison
+
+Comparison key: operation count and workload fingerprint. Speedup is successful TPS relative to the 1-worker run; efficiency is speedup divided by worker count. These values are omitted until a matching baseline exists.
+
+| Run | Workers | Speedup | Parallel efficiency | Average latency change |
+|---|---:|---:|---:|---:|
+|1a991d75bbde|1|1.000|100.000%|0.000%|

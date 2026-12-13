@@ -83,7 +83,9 @@ connections or transaction contexts with account-lock-holding work.
 Persistence adds one bounded database write per handled monetary request and
 can affect throughput, latency, connection-pool occupancy, and index
 maintenance. These effects are design considerations only; they have not been
-measured in the 50,000-transaction benchmark, which is not implemented yet.
+measured in the opt-in large-scale benchmark. See the
+[benchmark guide](./docs/performance/benchmark-guide.md); no large-scale MySQL
+workload has been executed or measured yet.
 
 The sample data uses reserved `.test` email addresses and is for local
 development only. Scripts are not run automatically by the application.
@@ -368,8 +370,8 @@ standalone report's demonstration default remains `CUST-1001`.
 
 The dataset contains only 101 recorded transactions. These query plans do not
 establish production-scale performance or measured index improvement. Repeat
-the analysis with representative large-scale data during the future
-50,000-transaction benchmark phase.
+the analysis with representative large-scale data after running the
+50,000-transaction benchmark.
 
 ## Testing
 
@@ -577,6 +579,24 @@ verifies persisted transaction/audit counts and balances, and cleans up those
 rows after processing finishes. It does not report database credentials or
 modify sample accounts.
 
+### Opt-in reproducible 50,000-operation mixed benchmark
+
+`MySqlLargeScaleTransactionBenchmarkIT` is a separate, explicitly enabled
+real-MySQL runner. It supports a 100-operation smoke run, a 1,000-operation
+controlled run, and the required 50,000-operation mixed workload, with 1, 5,
+10, or 20 banking workers. Its workload is deterministic (40% deposits, 30%
+withdrawals, 30% transfers), uses 40 synchronized client callers, a bounded
+queue of 100, and a fixed Hikari maximum pool of 10. Every run creates unique
+fixtures with the same opening balances and writes integrity-checked evidence
+to `docs/performance/` only when explicitly run.
+
+See [docs/performance/benchmark-guide.md](./docs/performance/benchmark-guide.md)
+for exact PowerShell commands, result metrics, large-data `EXPLAIN` steps, and
+the guarded manual cleanup procedure. Start with the 100-operation run. The
+runner executes one worker configuration at a time; it does not automatically
+start a four-run 200,000-operation comparison. No large-scale MySQL run or
+comparative performance result is claimed in this repository yet.
+
 ### Concurrent API load script
 
 The PowerShell 7 script
@@ -707,8 +727,9 @@ can be stopped with `Ctrl+C`.
   every interleaving, database failure mode, or production workload.
 - The five assignment reports and their read-only APIs are implemented;
   persistent audit/failure listing APIs, historical benchmark-result APIs,
-  collected query-plan evidence, and a 50,000-transaction benchmark remain
-  future work.
+  and large-data query-plan evidence remain future work. An opt-in 50,000-
+  operation mixed-workload harness is implemented, but has not yet been run
+  against MySQL, so no large-scale performance result is available.
 - Performance measurements depend on the local JVM, database, hardware,
   configuration, and data. They are not production capacity guarantees.
 - Authentication/authorization, frontend display of paginated transaction

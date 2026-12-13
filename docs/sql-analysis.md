@@ -173,9 +173,9 @@ larger volumes.
 Although the daily plan listed
 `idx_transactions_status_created_type` as a possible key, it did not select
 it. These results therefore do **not** demonstrate a measured performance
-improvement from that index. Repeat the query analysis with representative
-large-scale data during the future 50,000-transaction benchmark phase; no
-performance timings or index gains are claimed here.
+improvement from that index. Repeat the query analysis with representative large-scale data after an
+opt-in 50,000-transaction benchmark run; no performance timings or index gains
+are claimed here.
 
 ### SQL warning investigation
 
