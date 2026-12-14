@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administrator Login - Banking Transaction Processing System</title>
+  <link rel="stylesheet" href="/css/login.css">
+</head>
+<body>
+  <main class="login-shell">
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="brand-mark" aria-hidden="true">BT</div>
+      <p class="system-name">Banking Transaction Processing System</p>
+      <h1 id="login-title">Administrator Login</h1>
+      <p class="authorized-notice">Authorized banking personnel only.</p>
+      <div id="login-alert" class="alert" role="alert" aria-live="polite"></div>
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" maxlength="100" required autocomplete="username" autofocus>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-row">
+            <input id="password" name="password" type="password" maxlength="255" required autocomplete="current-password">
+            <button id="toggle-password" class="show-password" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
+        </div>
+        <button id="login-submit" class="login-button" type="submit">Sign in</button>
+      </form>
+    </section>
+  </main>
+  <script src="/js/login.js"></script>
+</body>
+</html>

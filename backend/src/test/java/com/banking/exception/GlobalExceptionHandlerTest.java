@@ -6,12 +6,14 @@ import com.banking.service.ReportService;
 import com.banking.service.TransactionService;
 import com.banking.service.TransactionAttemptRecorder;
 import com.banking.enums.TransactionAttemptOutcome;
+import com.banking.repository.AdminUserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
@@ -19,8 +21,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 @WebMvcTest
+@WithMockUser(username = "test-admin", roles = "ADMIN")
 class GlobalExceptionHandlerTest {
 
     @Autowired
@@ -41,6 +45,9 @@ class GlobalExceptionHandlerTest {
     @MockBean
     private TransactionAttemptRecorder transactionAttemptRecorder;
 
+    @MockBean
+    private AdminUserRepository adminUserRepository;
+
     @Test
     void nonexistentEndpointReturnsConsistentNotFoundResponse() throws Exception {
         mockMvc.perform(get("/api/does-not-exist"))
@@ -54,6 +61,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void missingRequiredTransactionFieldsReturnBadRequest() throws Exception {
         mockMvc.perform(post("/api/transactions/deposit")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"amount\":10.00}"))
                 .andExpect(status().isBadRequest())
@@ -91,6 +99,7 @@ class GlobalExceptionHandlerTest {
                 .thenThrow(TransactionProcessingUnavailableException.executorUnavailable());
 
         mockMvc.perform(post("/api/transactions/deposit")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"transactionId\":\"TXN-503\","
                                 + "\"accountId\":\"ACC-1\",\"amount\":10.00}"))
@@ -103,6 +112,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void malformedTransactionRequestRecordsRequestRejectedAttempt() throws Exception {
         mockMvc.perform(post("/api/transactions/withdraw")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{not-json"))
                 .andExpect(status().isBadRequest())

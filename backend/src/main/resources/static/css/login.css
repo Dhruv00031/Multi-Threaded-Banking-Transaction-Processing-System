@@ -1,0 +1,111 @@
+:root {
+  --navy: #071e38;
+  --navy-700: #164b79;
+  --white: #ffffff;
+  --grey-50: #f4f7fa;
+  --grey-300: #ccd8e3;
+  --grey-600: #526879;
+  --danger: #9e2b2b;
+  --gold: #d89b27;
+  --font: Arial, "Helvetica Neue", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: linear-gradient(135deg, var(--navy), #123d66);
+  color: var(--navy);
+  font-family: var(--font);
+}
+
+.login-shell { width: min(420px, 100%); }
+
+.login-card {
+  border-top: 4px solid var(--gold);
+  border-radius: 8px;
+  background: var(--white);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.24);
+  padding: 36px;
+  text-align: center;
+}
+
+.brand-mark {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 12px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--navy);
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.system-name {
+  margin: 0 0 18px;
+  color: var(--grey-600);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+h1 { margin: 0 0 8px; font-size: 28px; }
+.authorized-notice { margin: 0 0 20px; color: var(--grey-600); }
+
+.alert {
+  display: none;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  text-align: left;
+  background: #fbeaea;
+  color: var(--danger);
+  border: 1px solid #ecc1c1;
+}
+.alert.show { display: block; }
+
+.field { margin: 14px 0; text-align: left; }
+label { display: block; margin-bottom: 6px; font-weight: 700; }
+input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--grey-300);
+  border-radius: 4px;
+  padding: 10px 12px;
+  font: inherit;
+}
+input:focus { border-color: var(--navy-700); outline: 3px solid rgba(31, 99, 164, 0.18); }
+
+.password-row { display: grid; grid-template-columns: 1fr auto; }
+.password-row input { border-radius: 4px 0 0 4px; }
+.show-password {
+  min-width: 68px;
+  border: 1px solid var(--grey-300);
+  border-left: 0;
+  border-radius: 0 4px 4px 0;
+  background: var(--white);
+  color: var(--navy-700);
+  cursor: pointer;
+}
+
+.login-button {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--navy);
+  color: var(--white);
+  font-weight: 700;
+  cursor: pointer;
+}
+.login-button:disabled { opacity: 0.65; cursor: wait; }
+
+@media (max-width: 480px) {
+  body { padding: 12px; }
+  .login-card { padding: 28px 20px; }
+  h1 { font-size: 24px; }
+}

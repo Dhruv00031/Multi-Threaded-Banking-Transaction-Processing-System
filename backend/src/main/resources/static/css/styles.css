@@ -70,6 +70,14 @@ body {
   font-size: 13px;
   color: #edf4f8;
 }
+.authenticated-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #edf4f8;
+  font-size: 13px;
+  white-space: nowrap;
+}
 .status-dot {
   width: 9px;
   height: 9px;

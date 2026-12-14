@@ -1,0 +1,213 @@
+package com.banking.security;
+
+import com.banking.controller.AccountController;
+import com.banking.controller.AuthController;
+import com.banking.controller.TransactionController;
+import com.banking.model.AdminUser;
+import com.banking.repository.AdminUserRepository;
+import com.banking.service.AccountService;
+import com.banking.service.TransactionService;
+import com.banking.service.TransactionAttemptRecorder;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.Optional;
+
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(controllers = {
+        AuthController.class,
+        AccountController.class,
+        TransactionController.class
+})
+@Import(SecurityConfig.class)
+class SecurityAuthMvcTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockBean
+    private CustomUserDetailsService userDetailsService;
+
+    @MockBean
+    private AdminUserRepository adminUserRepository;
+
+    @MockBean
+    private AccountService accountService;
+
+    @MockBean
+    private TransactionService transactionService;
+
+    @MockBean
+    private TransactionAttemptRecorder transactionAttemptRecorder;
+
+    @Test
+    void loginPageAndCsrfEndpointArePublic() throws Exception {
+        mockMvc.perform(get("/login.html"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/auth/csrf"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.headerName").value("X-CSRF-TOKEN"))
+                .andExpect(jsonPath("$.token").isNotEmpty());
+    }
+
+    @Test
+    void unauthenticatedProtectedPageRedirectsToLogin() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login.html"));
+        mockMvc.perform(get("/accounts.html"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login.html"));
+    }
+
+    @Test
+    void unauthenticatedBankingApiReturnsJson401() throws Exception {
+        mockMvc.perform(get("/api/accounts/ACC-1")
+                        .header("Accept", "application/json"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("Unauthorized"));
+    }
+
+    @Test
+    void successfulAdministratorLoginReturnsSafeResponse() throws Exception {
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+        when(userDetailsService.loadUserByUsername("admin"))
+                .thenReturn(User.withUsername("admin")
+                        .password(encoder.encode("a-strong-password"))
+                        .roles("ADMIN")
+                        .build());
+        when(adminUserRepository.findByUsername("admin"))
+                .thenReturn(Optional.of(new AdminUser(
+                        "ADM-1", "admin", "HASH-MUST-NOT-LEAK",
+                        "System Administrator", "ROLE_ADMIN", true)));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .with(csrf())
+                        .param("username", "admin")
+                        .param("password", "a-strong-password"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("admin"))
+                .andExpect(jsonPath("$.fullName").value("System Administrator"))
+                .andExpect(jsonPath("$.passwordHash").doesNotExist())
+                .andExpect(header().exists("X-XSRF-TOKEN"));
+    }
+
+    @Test
+    void incorrectPasswordReturnsGeneric401() throws Exception {
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+        when(userDetailsService.loadUserByUsername("admin"))
+                .thenReturn(User.withUsername("admin")
+                        .password(encoder.encode("correct-password"))
+                        .roles("ADMIN")
+                        .build());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .with(csrf())
+                        .param("username", "admin")
+                        .param("password", "wrong-password"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Invalid username or password"));
+    }
+
+    @Test
+    void unknownUsernameReturnsGeneric401() throws Exception {
+        when(userDetailsService.loadUserByUsername(anyString()))
+                .thenThrow(new UsernameNotFoundException("Invalid credentials"));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .with(csrf())
+                        .param("username", "missing")
+                        .param("password", "wrong-password"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Invalid username or password"));
+    }
+
+    @Test
+    void disabledAdministratorReturnsGeneric401() throws Exception {
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+        when(userDetailsService.loadUserByUsername("disabled"))
+                .thenReturn(User.withUsername("disabled")
+                        .password(encoder.encode("a-strong-password"))
+                        .roles("ADMIN")
+                        .disabled(true)
+                        .build());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .with(csrf())
+                        .param("username", "disabled")
+                        .param("password", "a-strong-password"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void authenticatedAdministratorCanReadMeSafely() throws Exception {
+        when(adminUserRepository.findByUsername("admin"))
+                .thenReturn(Optional.of(new AdminUser(
+                        "ADM-1", "admin", "HASH-MUST-NOT-LEAK",
+                        "System Administrator", "ROLE_ADMIN", true)));
+
+        mockMvc.perform(get("/api/auth/me"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("admin"))
+                .andExpect(jsonPath("$.fullName").value("System Administrator"))
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+    }
+
+    @Test
+    @WithMockUser(username = "user", roles = "USER")
+    void insufficientRoleReturns403() throws Exception {
+        mockMvc.perform(get("/api/accounts/ACC-1")
+                        .header("Accept", "application/json"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void missingCsrfIsRejectedForFinancialPost() throws Exception {
+        mockMvc.perform(post("/api/transactions/deposit")
+                        .header("Accept", "application/json")
+                        .contentType("application/json")
+                        .content("{\"transactionId\":\"TXN-1\",\"accountId\":\"ACC-1\",\"amount\":10.00}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void invalidCsrfIsRejectedForFinancialPost() throws Exception {
+        mockMvc.perform(post("/api/transactions/deposit")
+                        .with(csrf().useInvalidToken())
+                        .header("Accept", "application/json")
+                        .contentType("application/json")
+                        .content("{\"transactionId\":\"TXN-1\",\"accountId\":\"ACC-1\",\"amount\":10.00}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void authenticatedLogoutReturnsOk() throws Exception {
+        mockMvc.perform(post("/api/auth/logout")
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.loggedOut").value(true));
+    }
+
+}

@@ -94,6 +94,46 @@
         toggle.setAttribute("aria-expanded", String(shell.classList.contains("open")));
       });
     }
+    initializeAuthenticatedUser();
+  }
+
+  async function initializeAuthenticatedUser() {
+    if (window.location.pathname === "/login.html") return;
+    try {
+      const user = await window.BankingApi.getAuthenticatedUser();
+      const topbar = document.querySelector(".topbar-inner");
+      if (topbar) {
+        let sessionBox = topbar.querySelector(".authenticated-user");
+        if (!sessionBox) {
+          sessionBox = document.createElement("div");
+          sessionBox.className = "authenticated-user";
+          topbar.appendChild(sessionBox);
+        }
+        sessionBox.textContent = "Signed in: " + user.fullName;
+        const logoutButton = document.createElement("button");
+        logoutButton.type = "button";
+        logoutButton.className = "button secondary";
+        logoutButton.textContent = "Logout";
+        logoutButton.addEventListener("click", async function () {
+          logoutButton.disabled = true;
+          try {
+            await window.BankingApi.logout();
+            window.location.replace("/login.html");
+          } catch (error) {
+            if (error.status === 401 || error.status === 403) {
+              window.location.replace("/login.html");
+            } else {
+              alert("Logout could not be completed. Please try again.");
+            }
+          } finally {
+            logoutButton.disabled = false;
+          }
+        });
+        sessionBox.appendChild(logoutButton);
+      }
+    } catch (error) {
+      if (error.status === 401) window.location.replace("/login.html");
+    }
   }
 
   window.BankingCommon = {

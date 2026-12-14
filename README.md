@@ -33,6 +33,88 @@ financial tables. It must not be run automatically or against an unintended
 database. PowerShell users can open MySQL separately and execute the same
 script after selecting `banking_db` or `banking_test_db`.
 
+## Administrator authentication
+
+The application uses database-backed Spring Security session authentication.
+Protected banking pages and `/api/**` require `ROLE_ADMIN`. A login page,
+static login assets, the CSRF endpoint, and login processing are public.
+The server denies unspecified routes.
+
+### Database migration
+
+Fresh installations receive `admin_users` through `database/schema.sql`.
+Existing databases must apply the repeatable migration manually; it does not
+execute automatically and does not modify banking tables:
+
+```text
+mysql> USE banking_db;
+mysql> SOURCE D:/Newgen project/database/admin_users_migration.sql;
+mysql> SHOW CREATE TABLE admin_users;
+```
+
+Use `banking_test_db` for test database provisioning instead. Do not put
+credentials in migration SQL or Git.
+
+### Initial administrator provisioning
+
+Provisioning is opt-in and disabled by default. Set environment variables in
+the current process, then start the application:
+
+```powershell
+$securePassword = Read-Host 'New administrator password' -AsSecureString
+$env:ADMIN_BOOTSTRAP_ENABLED = 'true'
+$env:ADMIN_USERNAME = 'bank-admin'
+$env:ADMIN_PASSWORD = (New-Object System.Net.NetworkCredential('', $securePassword)).Password
+$env:ADMIN_FULL_NAME = 'Bank Operations Administrator'
+
+& 'D:\apache-maven-3.10.2-bin\apache-maven-3.10.2\bin\mvn.cmd' `
+  -f .\backend\pom.xml spring-boot:run
+```
+
+The password must contain at least 12 characters. It is BCrypt-hashed before
+database insertion. Existing usernames are left unchanged and their passwords
+are not overwritten. Provisioning disabled is the normal startup mode.
+
+Authentication endpoints:
+
+| Method | URL | Access | Format |
+|---|---|---|---|
+| `GET` | `/api/auth/csrf` | Public | JSON token and header name |
+| `POST` | `/api/auth/login` | Public login processing | Form fields `username` and `password` |
+| `GET` | `/api/auth/me` | Administrator | Read-only JSON identity |
+| `POST` | `/api/auth/logout` | Administrator | CSRF-protected; invalidates session |
+
+Example login:
+
+```powershell
+$csrf = Invoke-RestMethod -Uri 'http://localhost:8080/api/auth/csrf' `
+  -SessionVariable session
+$password = Read-Host 'Administrator password'
+$body = "username=$([Uri]::EscapeDataString('bank-admin'))&password=$([Uri]::EscapeDataString($password))"
+Invoke-RestMethod -Uri 'http://localhost:8080/api/auth/login' `
+  -Method Post -WebSession $session `
+  -Headers @{ $csrf.headerName = $csrf.token } `
+  -ContentType 'application/x-www-form-urlencoded' -Body $body
+```
+
+State-changing requests require the CSRF header. Logout:
+
+```powershell
+$csrf = Invoke-RestMethod -Uri 'http://localhost:8080/api/auth/csrf' `
+  -WebSession $session
+Invoke-RestMethod -Uri 'http://localhost:8080/api/auth/logout' `
+  -Method Post -WebSession $session `
+  -Headers @{ $csrf.headerName = $csrf.token }
+```
+
+HTTP development uses a non-secure session cookie. Production HTTPS should set
+`SESSION_COOKIE_SECURE=true`. Sessions expire after 30 minutes by default.
+Passwords and session identifiers are never stored in browser storage.
+
+Detailed security behavior is in
+[docs/security-design.md](./docs/security-design.md); the `admin_users` entity
+is documented in [docs/er-diagram.md](./docs/er-diagram.md).
+
 ### Transaction-attempt traceability
 
 The original financial tables do not represent all handled requests:
@@ -100,6 +182,11 @@ Configure these environment variables before starting the backend:
 | `TRANSACTION_WORKER_COUNT` | `5` |
 | `TRANSACTION_QUEUE_CAPACITY` | `100` |
 | `TRANSACTION_SHUTDOWN_TIMEOUT_SECONDS` | `30` |
+| `ADMIN_BOOTSTRAP_ENABLED` | `false` |
+| `ADMIN_USERNAME` | Empty unless provisioning is enabled |
+| `ADMIN_PASSWORD` | Empty unless provisioning is enabled |
+| `ADMIN_FULL_NAME` | `Administrator` |
+| `SESSION_COOKIE_SECURE` | `false` |
 
 For example, set `DB_PASSWORD` in the terminal or IDE run configuration. Do not
 put a real password in source control. `DB_URL` can point to a dedicated
@@ -661,6 +748,9 @@ balance. It creates unique transaction IDs, captures HTTP status codes and
 latencies, summarizes success/rejection/failure counts and latency percentiles,
 and reads executor statistics before and after the run. It does not log
 credentials or response bodies. Use a dedicated test account, not sample data.
+It now requires an administrator username and secure-string password, logs in
+through `/api/auth/login`, obtains and sends CSRF tokens, and logs out after
+capturing the post-run executor statistics.
 
 From the repository root, for example:
 
@@ -670,6 +760,8 @@ pwsh .\backend\scripts\Invoke-BankingLoadTest.ps1 `
   -TransactionCount 100 `
   -Concurrency 10 `
   -Amount 1.00 `
+  -Username 'YOUR-ADMIN-USERNAME' `
+  -Password (Read-Host 'Administrator password' -AsSecureString) `
   -ResultsPath .\api-load-results.csv `
   -ConfirmWrites
 ```

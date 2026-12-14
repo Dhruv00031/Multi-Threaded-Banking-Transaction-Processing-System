@@ -1,14 +1,35 @@
 (function () {
   "use strict";
+  let csrfToken = null;
+
+  async function getCsrfToken(forceRefresh) {
+    if (csrfToken && !forceRefresh) return csrfToken;
+    const response = await fetch("/api/auth/csrf", {
+      method: "GET",
+      credentials: "same-origin",
+      headers: { "Accept": "application/json" },
+      cache: "no-store"
+    });
+    if (!response.ok) throw new ApiError("Unable to initialize secure request protection.", response.status, null);
+    csrfToken = await response.json();
+    return csrfToken;
+  }
 
   async function request(path, options) {
     const settings = Object.assign({
       method: "GET",
-      headers: { "Accept": "application/json" }
+      headers: { "Accept": "application/json" },
+      credentials: "same-origin",
+      cache: "no-store"
     }, options || {});
 
     if (settings.body && !settings.headers["Content-Type"]) {
       settings.headers["Content-Type"] = "application/json";
+    }
+    const method = String(settings.method || "GET").toUpperCase();
+    if (method !== "GET" && method !== "HEAD") {
+      const csrf = await getCsrfToken();
+      settings.headers[csrf.headerName] = csrf.token;
     }
 
     let response;
@@ -26,6 +47,9 @@
     }
 
     if (!response.ok) {
+      if (response.status === 401 && window.location.pathname !== "/login.html") {
+        window.location.replace("/login.html");
+      }
       const message = data && data.message ? data.message : "The request could not be completed.";
       throw new ApiError(message, response.status, data);
     }
@@ -46,6 +70,13 @@
 
   window.BankingApi = {
     ApiError,
+    getCsrfToken,
+    getAuthenticatedUser: function () {
+      return request("/api/auth/me");
+    },
+    logout: function () {
+      return request("/api/auth/logout", { method: "POST" });
+    },
     getAccount: function (accountId) {
       return request("/api/accounts/" + encodeId(accountId));
     },

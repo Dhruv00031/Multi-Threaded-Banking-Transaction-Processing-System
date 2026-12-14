@@ -100,3 +100,17 @@ CREATE TABLE IF NOT EXISTS transaction_attempts (
     CONSTRAINT chk_transaction_attempt_duration
         CHECK (duration_ms IS NULL OR duration_ms >= 0)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS admin_users (
+    admin_id VARCHAR(40) NOT NULL,
+    username VARCHAR(100) NOT NULL,
+    password_hash VARCHAR(100) NOT NULL,
+    full_name VARCHAR(120) NOT NULL,
+    role VARCHAR(30) NOT NULL DEFAULT 'ROLE_ADMIN',
+    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (admin_id),
+    UNIQUE KEY uk_admin_users_username (username),
+    CONSTRAINT chk_admin_users_role CHECK (role = 'ROLE_ADMIN')
+) ENGINE=InnoDB;

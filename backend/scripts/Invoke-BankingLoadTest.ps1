@@ -11,6 +11,13 @@ param(
     [ValidateRange(1, 128)]
     [int]$Concurrency = 10,
 
+    [Parameter(Mandatory = $true)]
+    [ValidateNotNullOrEmpty()]
+    [string]$Username,
+
+    [Parameter(Mandatory = $true)]
+    [SecureString]$Password,
+
     [ValidateScript({ $_ -gt 0 })]
     [decimal]$Amount = 1.00,
 
@@ -32,9 +39,34 @@ $statsUrl = "$base/api/transactions/executor/stats"
 $depositUrl = "$base/api/transactions/deposit"
 $runToken = [guid]::NewGuid().ToString('N')
 
+$bankingSession = $null
+$csrf = Invoke-RestMethod `
+    -Uri "$base/api/auth/csrf" `
+    -Method Get `
+    -SessionVariable bankingSession `
+    -OperationTimeoutSeconds 30
+
+$plainPassword = (New-Object System.Net.NetworkCredential('', $Password)).Password
+$loginBody = "username=$([Uri]::EscapeDataString($Username))&password=$([Uri]::EscapeDataString($plainPassword))"
+$loginResponse = Invoke-RestMethod `
+    -Uri "$base/api/auth/login" `
+    -Method Post `
+    -WebSession $bankingSession `
+    -Headers @{ $csrf.headerName = $csrf.token } `
+    -ContentType 'application/x-www-form-urlencoded' `
+    -Body $loginBody `
+    -OperationTimeoutSeconds 30
+
+$csrf = Invoke-RestMethod `
+    -Uri "$base/api/auth/csrf" `
+    -Method Get `
+    -WebSession $bankingSession `
+    -OperationTimeoutSeconds 30
+
 Write-Host "Reading executor statistics before the run..."
 $statsBefore = Invoke-RestMethod `
     -Uri $statsUrl `
+    -WebSession $bankingSession `
     -OperationTimeoutSeconds 30
 
 $results = 1..$TransactionCount | ForEach-Object -Parallel {
@@ -43,6 +75,8 @@ $results = 1..$TransactionCount | ForEach-Object -Parallel {
     $accountId = $using:AccountId
     $amount = $using:Amount
     $requestUri = $using:depositUrl
+    $session = $using:bankingSession
+    $csrfHeader = $using:csrf
     $timer = [System.Diagnostics.Stopwatch]::StartNew()
     $statusCode = 0
 
@@ -57,6 +91,8 @@ $results = 1..$TransactionCount | ForEach-Object -Parallel {
         $response = Invoke-WebRequest `
             -Uri $requestUri `
             -Method Post `
+            -WebSession $session `
+            -Headers @{ $csrfHeader.headerName = $csrfHeader.token } `
             -ContentType 'application/json' `
             -Body $body `
             -SkipHttpErrorCheck `
@@ -81,7 +117,15 @@ $results = 1..$TransactionCount | ForEach-Object -Parallel {
 Write-Host "Reading executor statistics after the run..."
 $statsAfter = Invoke-RestMethod `
     -Uri $statsUrl `
+    -WebSession $bankingSession `
     -OperationTimeoutSeconds 30
+
+Invoke-RestMethod `
+    -Uri "$base/api/auth/logout" `
+    -Method Post `
+    -WebSession $bankingSession `
+    -Headers @{ $csrf.headerName = $csrf.token } `
+    -OperationTimeoutSeconds 30 | Out-Null
 
 $successCount = @($results | Where-Object { $_.StatusCode -eq 201 }).Count
 $rejectedCount = @($results | Where-Object {
