@@ -1,10 +1,11 @@
 # Reproducible large-scale transaction benchmark
 
 The opt-in integration runner measures a deterministic mixed workload using
-the existing Spring `TransactionService` and real MySQL. The runner is test
-code; it adds no production workload-generation endpoint. The runner has not
-been executed against MySQL in this development session, so no 50,000-
-transaction results or comparative performance claims are available yet.
+the existing Spring `TransactionService` and real MySQL. The runner is test code; it adds no production workload-generation endpoint.
+Run `97272b2723cb` records 50,000 measured operations plus 20 warm-up
+operations against `banking_test_db`. The run produced 50,020 persisted
+transactions and has verified large-dataset query evidence; no comparative
+worker-performance claims are available from this evidence alone.
 
 ## Workload and controlled configuration
 
@@ -105,13 +106,78 @@ covering its measured transactions. In a MySQL client connected to
 mysql> SOURCE D:/Newgen project/database/benchmark_query_analysis.sql;
 ```
 
-It reports the selected run's transaction count and daily totals, then runs
-read-only `EXPLAIN` plans for customer history and daily aggregation. The
-customer-history query uses `UNION` to deduplicate transfers between two
-accounts owned by the same customer. `SHOW WARNINGS` follows each `EXPLAIN` so
-MySQL's actual notes can be captured. Preserve the plan output alongside the
-run result files; do not infer measured speedups from estimated rows or
-possible keys.
+It first reports the session/global/system time zones, the earliest and latest
+stored timestamps for the selected run, the total recorded transaction count,
+the count inside the selected date range, and whether the selected benchmark
+customer exists. It then reports the run's transaction count and daily totals
+and runs three read-only `EXPLAIN` plans:
+
+1. Customer transaction history, which uses `UNION` to deduplicate transfers
+   touching two accounts owned by the same customer.
+2. Daily successful transaction aggregation by transaction type.
+3. Top 10 account volume, which uses the reporting `UNION` logic to count
+   deposits on destination accounts, withdrawals on source accounts, and
+   transfers once for each participating account.
+
+`SHOW WARNINGS` follows each `EXPLAIN` so MySQL's actual notes can be captured.
+The account-volume plan applies the same run prefix, date range, and
+`SUCCESS` filter to both account branches and orders ties deterministically
+by account ID. Preserve the plan output alongside the run result files; do not
+infer measured speedups from estimated rows or possible keys.
+
+For the completed `97272b2723cb` run, set the reusable variables in the script
+before running the plans. The evidence script already showed the stored local
+timestamp bounds and selected range:
+
+```sql
+SET @benchmark_run_prefix = 'BENCH-97272b2723cb-';
+SET @benchmark_customer_id = 'BENCH-97272b2723cb-C0000';
+SET @benchmark_from = '2026-12-13 23:23:58';
+SET @benchmark_to_exclusive = '2026-12-13 23:29:52';
+```
+
+Before setting `@benchmark_from` and `@benchmark_to_exclusive`, review
+`@@session.time_zone`, `@@global.time_zone`, and the earliest/latest
+`created_at` values returned by the verification queries. MySQL `TIMESTAMP`
+values are session-conversion-sensitive, so do not assume UTC strings from the
+benchmark start/finish values are the stored session-local timestamps. Set a
+half-open range that covers the run transactions after the verification output
+shows their actual stored bounds, for example by narrowing from the returned
+minimum and maximum timestamps. The recorded UTC measurement window was
+`2026-12-13T17:53:59.197833300Z` through
+`2026-12-13T17:59:51.025126700Z`; it is measurement evidence, not a substitute
+for MySQL session-timezone conversion or the stored `created_at` values.
+
+### Verified large-dataset plan evidence
+
+The completed `97272b2723cb` analysis is preserved in
+[`large-dataset-query-analysis.txt`](./large-dataset-query-analysis.txt).
+For `banking_test_db`, manual execution reported 50,020 persisted transactions:
+50,000 measured benchmark operations plus 20 warm-up operations. The all-date
+range contained the full 50,020 rows. All three `EXPLAIN` statements completed
+with zero SQL errors, and the only warnings were informational Note Code 1003
+rewritten-query notes.
+
+The recorded successful totals were 20,020 deposits totaling `11028157.56`,
+15,000 withdrawals totaling `8273373.05`, and 15,000 transfers totaling
+`8276849.56`.
+
+Customer history used `idx_accounts_customer`,
+`idx_transactions_source_created`, and
+`idx_transactions_destination_created`; final transaction lookup used
+`PRIMARY`, with 303 estimated derived rows and temporary-table/filesort work.
+Daily aggregation used `PRIMARY` range access, estimated 23,808 rows,
+considered but did not select `idx_transactions_status_created_type`, and
+observed temporary-table/filesort work. Top-account-volume used `PRIMARY`
+range scans for both transaction branches, estimated 23,808 rows per branch,
+used `PRIMARY`/`eq_ref` account and customer joins, and observed `UNION`
+deduplication plus temporary-table/filesort work.
+
+Compared with the earlier 101-recorded-transaction dataset, these access
+methods and estimated rows changed. The benchmark-prefix and date-range
+predicates also differ from the earlier reporting query, so the plan changes
+must not be attributed solely to dataset size. Ordinary `EXPLAIN` estimates
+do not demonstrate measured index speedups.
 
 ## Deliberate cleanup after evidence capture
 
@@ -136,11 +202,24 @@ issue `COMMIT;` only if authorization is true and all remaining counts are
 zero; otherwise issue `ROLLBACK;`. A cleanup mistake must not be solved by
 deleting all `BENCH-%` rows.
 
-## Current evidence
+## Final verified four-run evidence
 
-The regular Maven tests cover deterministic workload generation, workload
-fingerprints, operation classification, percentile/rate calculations, balance
-reconciliation, guarded database selection, and result-file output. They do
-not execute the MySQL benchmark. Run outcomes and comparative performance
-remain unverified until the opt-in commands above are executed against the
-dedicated database.
+The official 50,000-operation comparison completed all four configurations:
+
+| Workers | Successful transactions | Elapsed seconds | Successful TPS |
+|---:|---:|---:|---:|
+| 1 | 50,000 | 351.827 | 142.115 |
+| 5 | 50,000 | 257.532 | 194.150 |
+| 10 | 50,000 | 243.264 | 205.538 |
+| 20 | 50,000 | 260.316 | 192.074 |
+
+Ten workers produced the highest throughput and shortest elapsed time.
+See [final-large-scale-results.md](./final-large-scale-results.md) for the
+complete latency, speedup, parallel-efficiency, database-bottleneck,
+integrity, and limitation interpretation.
+
+These four runs are separate from the earlier 100/500/1,000-operation
+historical measurements. Each 50,000-operation configuration was measured
+once; Hikari and InnoDB observations are local and database-wide as
+applicable. The generated JSON, CSV, and Markdown evidence files retain their
+recorded values and can support later read-only frontend visualization.

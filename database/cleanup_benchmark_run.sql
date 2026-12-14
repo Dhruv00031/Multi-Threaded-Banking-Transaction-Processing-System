@@ -5,8 +5,8 @@
 USE banking_test_db;
 
 -- Replace the run token, then copy the exact prefix into the confirmation.
-SET @benchmark_run_prefix = 'BENCH-8e06acf7b1f9-';
-SET @cleanup_confirmation = 'DELETE BENCH-8e06acf7b1f9-';
+SET @benchmark_run_prefix = 'BENCH-REPLACE_WITH_12_HEX_TOKEN-';
+SET @cleanup_confirmation = 'DELETE BENCH-REPLACE_WITH_12_HEX_TOKEN-';
 SET @cleanup_authorized =
     DATABASE() = 'banking_test_db'
     AND @benchmark_run_prefix REGEXP '^BENCH-[0-9a-f]{12}-$'

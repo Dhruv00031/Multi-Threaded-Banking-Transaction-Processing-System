@@ -1,0 +1,541 @@
+[ {
+  "runId" : "1a991d75bbde",
+  "runPrefix" : "BENCH-1a991d75bbde-",
+  "status" : "PASSED",
+  "integrityDetails" : "",
+  "startedAt" : "2026-12-13T16:57:48.187794Z",
+  "finishedAt" : "2026-12-13T16:57:50.920137200Z",
+  "javaVersion" : "17.0.20.1",
+  "mysqlVersion" : "8.4.6",
+  "databaseName" : "banking_test_db",
+  "workerCount" : 1,
+  "clientConcurrency" : 40,
+  "queueCapacity" : 100,
+  "operationCount" : 100,
+  "seed" : 42,
+  "workloadFingerprint" : "0b1d9cc747664359fe6f791e9d43355d19e26247bfd6c5772269bc568fd88d80",
+  "customerCount" : 500,
+  "accountCount" : 1000,
+  "openingBalance" : "100000.00",
+  "depositOperations" : 40,
+  "withdrawalOperations" : 30,
+  "transferOperations" : 30,
+  "warmupOperations" : 20,
+  "shutdownTimeoutSeconds" : 30,
+  "runtimeAvailableProcessors" : 4,
+  "runtimeMaximumMemoryBytes" : 2080374784,
+  "fixtureSetupMilliseconds" : 4141,
+  "warmupMilliseconds" : 674,
+  "measuredElapsedMilliseconds" : 2732,
+  "integrityVerificationMilliseconds" : 90,
+  "totalSubmittedOperations" : 100,
+  "completedClientRequests" : 100,
+  "clientOutcomes" : {
+    "successful" : 100,
+    "businessRejected" : 0,
+    "duplicate" : 0,
+    "executorRejected" : 0,
+    "unexpectedFailures" : 0,
+    "uncertain" : 0
+  },
+  "persistedTransactions" : 100,
+  "committedSuccesses" : 100,
+  "persistedBusinessRejections" : 0,
+  "persistedFailures" : 0,
+  "persistedPendingTransactions" : 0,
+  "auditRecords" : 100,
+  "failedTransactionRecords" : 0,
+  "attemptRecords" : 100,
+  "executorSubmittedDelta" : 100,
+  "executorCompletedDelta" : 100,
+  "executorRejectedDelta" : 0,
+  "successfulTransactionsPerSecond" : 36.59259958584496,
+  "attemptedOperationsPerSecond" : 36.59259958584496,
+  "endToEndLatency" : {
+    "sampleCount" : 100,
+    "averageMilliseconds" : 849.10468,
+    "minimumMilliseconds" : 31.2867,
+    "maximumMilliseconds" : 1266.0714,
+    "p50Milliseconds" : 987.2517,
+    "p95Milliseconds" : 1236.8176,
+    "p99Milliseconds" : 1260.297
+  },
+  "workerProcessingDuration" : {
+    "sampleCount" : 100,
+    "averageMilliseconds" : 10.21,
+    "minimumMilliseconds" : 5.0,
+    "maximumMilliseconds" : 76.0,
+    "p50Milliseconds" : 9.0,
+    "p95Milliseconds" : 14.0,
+    "p99Milliseconds" : 55.0
+  },
+  "hikariMaximumPoolSize" : 10,
+  "hikariConnectionTimeoutMilliseconds" : 30000,
+  "poolObservations" : {
+    "maximumActiveConnections" : 3,
+    "maximumTotalConnections" : 10,
+    "maximumThreadsAwaitingConnection" : 0,
+    "samples" : 56
+  },
+  "databaseCountersBefore" : {
+    "available" : true,
+    "unavailableReason" : null,
+    "counters" : {
+      "Innodb_row_lock_waits" : 391,
+      "Innodb_row_lock_time" : 40658
+    }
+  },
+  "databaseCountersAfter" : {
+    "available" : true,
+    "unavailableReason" : null,
+    "counters" : {
+      "Innodb_row_lock_waits" : 391,
+      "Innodb_row_lock_time" : 40658
+    }
+  },
+  "databaseCounterDeltas" : {
+    "available" : true,
+    "unavailableReason" : null,
+    "counters" : {
+      "Innodb_row_lock_waits" : 0,
+      "Innodb_row_lock_time" : 0
+    }
+  },
+  "balanceReconciled" : true,
+  "expectedSystemBalance" : 100007766.10,
+  "actualSystemBalance" : 100007766.10,
+  "accountBalanceMismatchCount" : 0,
+  "negativeBalanceCount" : 0
+}, {
+  "runId" : "8e06acf7b1f9",
+  "runPrefix" : "BENCH-8e06acf7b1f9-",
+  "status" : "PASSED",
+  "integrityDetails" : "",
+  "startedAt" : "2026-12-13T17:44:18.388245800Z",
+  "finishedAt" : "2026-12-13T17:44:29.714054800Z",
+  "javaVersion" : "17.0.20.1",
+  "mysqlVersion" : "8.4.6",
+  "databaseName" : "banking_test_db",
+  "workerCount" : 1,
+  "clientConcurrency" : 40,
+  "queueCapacity" : 100,
+  "operationCount" : 1000,
+  "seed" : 42,
+  "workloadFingerprint" : "39d2977a6b4c588ebd27807c498bd7ff73cd72b3c1d34253f6458cc60202efe1",
+  "customerCount" : 500,
+  "accountCount" : 1000,
+  "openingBalance" : "100000.00",
+  "depositOperations" : 400,
+  "withdrawalOperations" : 300,
+  "transferOperations" : 300,
+  "warmupOperations" : 20,
+  "shutdownTimeoutSeconds" : 30,
+  "runtimeAvailableProcessors" : 4,
+  "runtimeMaximumMemoryBytes" : 2080374784,
+  "fixtureSetupMilliseconds" : 3905,
+  "warmupMilliseconds" : 684,
+  "measuredElapsedMilliseconds" : 11326,
+  "integrityVerificationMilliseconds" : 100,
+  "totalSubmittedOperations" : 1000,
+  "completedClientRequests" : 1000,
+  "clientOutcomes" : {
+    "successful" : 1000,
+    "businessRejected" : 0,
+    "duplicate" : 0,
+    "executorRejected" : 0,
+    "unexpectedFailures" : 0,
+    "uncertain" : 0
+  },
+  "persistedTransactions" : 1000,
+  "committedSuccesses" : 1000,
+  "persistedBusinessRejections" : 0,
+  "persistedFailures" : 0,
+  "persistedPendingTransactions" : 0,
+  "auditRecords" : 1000,
+  "failedTransactionRecords" : 0,
+  "attemptRecords" : 1000,
+  "executorSubmittedDelta" : 1000,
+  "executorCompletedDelta" : 1000,
+  "executorRejectedDelta" : 0,
+  "successfulTransactionsPerSecond" : 88.29148671500514,
+  "attemptedOperationsPerSecond" : 88.29148671500514,
+  "endToEndLatency" : {
+    "sampleCount" : 1000,
+    "averageMilliseconds" : 447.5669796,
+    "minimumMilliseconds" : 61.0186,
+    "maximumMilliseconds" : 1178.3259,
+    "p50Milliseconds" : 404.1059,
+    "p95Milliseconds" : 1017.0495,
+    "p99Milliseconds" : 1145.2823
+  },
+  "workerProcessingDuration" : {
+    "sampleCount" : 1000,
+    "averageMilliseconds" : 4.449,
+    "minimumMilliseconds" : 2.0,
+    "maximumMilliseconds" : 28.0,
+    "p50Milliseconds" : 4.0,
+    "p95Milliseconds" : 9.0,
+    "p99Milliseconds" : 13.0
+  },
+  "hikariMaximumPoolSize" : 10,
+  "hikariConnectionTimeoutMilliseconds" : 30000,
+  "poolObservations" : {
+    "maximumActiveConnections" : 3,
+    "maximumTotalConnections" : 10,
+    "maximumThreadsAwaitingConnection" : 0,
+    "samples" : 228
+  },
+  "databaseCountersBefore" : {
+    "available" : true,
+    "unavailableReason" : null,
+    "counters" : {
+      "Innodb_row_lock_waits" : 391,
+      "Innodb_row_lock_time" : 40658
+    }
+  },
+  "databaseCountersAfter" : {
+    "available" : true,
+    "unavailableReason" : null,
+    "counters" : {
+      "Innodb_row_lock_waits" : 391,
+      "Innodb_row_lock_time" : 40658
+    }
+  },
+  "databaseCounterDeltas" : {
+    "available" : true,
+    "unavailableReason" : null,
+    "counters" : {
+      "Innodb_row_lock_waits" : 0,
+      "Innodb_row_lock_time" : 0
+    }
+  },
+  "balanceReconciled" : true,
+  "expectedSystemBalance" : 100051738.49,
+  "actualSystemBalance" : 100051738.49,
+  "accountBalanceMismatchCount" : 0,
+  "negativeBalanceCount" : 0
+}, {
+  "runId" : "97272b2723cb",
+  "runPrefix" : "BENCH-97272b2723cb-",
+  "status" : "PASSED",
+  "integrityDetails" : "",
+  "startedAt" : "2026-12-13T17:53:59.197833300Z",
+  "finishedAt" : "2026-12-13T17:59:51.025126700Z",
+  "javaVersion" : "17.0.20.1",
+  "mysqlVersion" : "8.4.6",
+  "databaseName" : "banking_test_db",
+  "workerCount" : 1,
+  "clientConcurrency" : 40,
+  "queueCapacity" : 100,
+  "operationCount" : 50000,
+  "seed" : 42,
+  "workloadFingerprint" : "02dd378a4cbe17ef08e43068a903b587f71ec80f0d048bbb472c5c39971805a1",
+  "customerCount" : 500,
+  "accountCount" : 1000,
+  "openingBalance" : "100000.00",
+  "depositOperations" : 20000,
+  "withdrawalOperations" : 15000,
+  "transferOperations" : 15000,
+  "warmupOperations" : 20,
+  "shutdownTimeoutSeconds" : 30,
+  "runtimeAvailableProcessors" : 4,
+  "runtimeMaximumMemoryBytes" : 2080374784,
+  "fixtureSetupMilliseconds" : 3582,
+  "warmupMilliseconds" : 556,
+  "measuredElapsedMilliseconds" : 351827,
+  "integrityVerificationMilliseconds" : 2889,
+  "totalSubmittedOperations" : 50000,
+  "completedClientRequests" : 50000,
+  "clientOutcomes" : {
+    "successful" : 50000,
+    "businessRejected" : 0,
+    "duplicate" : 0,
+    "executorRejected" : 0,
+    "unexpectedFailures" : 0,
+    "uncertain" : 0
+  },
+  "persistedTransactions" : 50000,
+  "committedSuccesses" : 50000,
+  "persistedBusinessRejections" : 0,
+  "persistedFailures" : 0,
+  "persistedPendingTransactions" : 0,
+  "auditRecords" : 50000,
+  "failedTransactionRecords" : 0,
+  "attemptRecords" : 50000,
+  "executorSubmittedDelta" : 50000,
+  "executorCompletedDelta" : 50000,
+  "executorRejectedDelta" : 0,
+  "successfulTransactionsPerSecond" : 142.1152428193545,
+  "attemptedOperationsPerSecond" : 142.1152428193545,
+  "endToEndLatency" : {
+    "sampleCount" : 50000,
+    "averageMilliseconds" : 281.322306932,
+    "minimumMilliseconds" : 30.8195,
+    "maximumMilliseconds" : 812.8919,
+    "p50Milliseconds" : 258.904,
+    "p95Milliseconds" : 399.8849,
+    "p99Milliseconds" : 494.6018
+  },
+  "workerProcessingDuration" : {
+    "sampleCount" : 50000,
+    "averageMilliseconds" : 2.77706,
+    "minimumMilliseconds" : 1.0,
+    "maximumMilliseconds" : 152.0,
+    "p50Milliseconds" : 2.0,
+    "p95Milliseconds" : 5.0,
+    "p99Milliseconds" : 7.0
+  },
+  "hikariMaximumPoolSize" : 10,
+  "hikariConnectionTimeoutMilliseconds" : 30000,
+  "poolObservations" : {
+    "maximumActiveConnections" : 10,
+    "maximumTotalConnections" : 10,
+    "maximumThreadsAwaitingConnection" : 0,
+    "samples" : 7041
+  },
+  "databaseCountersBefore" : {
+    "available" : true,
+    "unavailableReason" : null,
+    "counters" : {
+      "Innodb_row_lock_waits" : 391,
+      "Innodb_row_lock_time" : 40658
+    }
+  },
+  "databaseCountersAfter" : {
+    "available" : true,
+    "unavailableReason" : null,
+    "counters" : {
+      "Innodb_row_lock_waits" : 391,
+      "Innodb_row_lock_time" : 40658
+    }
+  },
+  "databaseCounterDeltas" : {
+    "available" : true,
+    "unavailableReason" : null,
+    "counters" : {
+      "Innodb_row_lock_waits" : 0,
+      "Innodb_row_lock_time" : 0
+    }
+  },
+  "balanceReconciled" : true,
+  "expectedSystemBalance" : 102754764.51,
+  "actualSystemBalance" : 102754764.51,
+  "accountBalanceMismatchCount" : 0,
+  "negativeBalanceCount" : 0
+}, {
+  "runId" : "8e65986cd50a",
+  "runPrefix" : "BENCH-8e65986cd50a-",
+  "status" : "PASSED",
+  "integrityDetails" : "",
+  "startedAt" : "2026-12-14T05:39:36.878815900Z",
+  "finishedAt" : "2026-12-14T05:43:54.411089100Z",
+  "javaVersion" : "17.0.20.1",
+  "mysqlVersion" : "8.4.6",
+  "databaseName" : "banking_test_db",
+  "workerCount" : 5,
+  "clientConcurrency" : 40,
+  "queueCapacity" : 100,
+  "operationCount" : 50000,
+  "seed" : 42,
+  "workloadFingerprint" : "02dd378a4cbe17ef08e43068a903b587f71ec80f0d048bbb472c5c39971805a1",
+  "customerCount" : 500,
+  "accountCount" : 1000,
+  "openingBalance" : "100000.00",
+  "depositOperations" : 20000,
+  "withdrawalOperations" : 15000,
+  "transferOperations" : 15000,
+  "warmupOperations" : 20,
+  "shutdownTimeoutSeconds" : 30,
+  "runtimeAvailableProcessors" : 4,
+  "runtimeMaximumMemoryBytes" : 2080374784,
+  "fixtureSetupMilliseconds" : 3899,
+  "warmupMilliseconds" : 920,
+  "measuredElapsedMilliseconds" : 257532,
+  "integrityVerificationMilliseconds" : 4706,
+  "totalSubmittedOperations" : 50000,
+  "completedClientRequests" : 50000,
+  "clientOutcomes" : {
+    "successful" : 50000,
+    "businessRejected" : 0,
+    "duplicate" : 0,
+    "executorRejected" : 0,
+    "unexpectedFailures" : 0,
+    "uncertain" : 0
+  },
+  "persistedTransactions" : 50000,
+  "committedSuccesses" : 50000,
+  "persistedBusinessRejections" : 0,
+  "persistedFailures" : 0,
+  "persistedPendingTransactions" : 0,
+  "auditRecords" : 50000,
+  "failedTransactionRecords" : 0,
+  "attemptRecords" : 50000,
+  "executorSubmittedDelta" : 50000,
+  "executorCompletedDelta" : 50000,
+  "executorRejectedDelta" : 0,
+  "successfulTransactionsPerSecond" : 194.15032020278446,
+  "attemptedOperationsPerSecond" : 194.15032020278446,
+  "endToEndLatency" : {
+    "sampleCount" : 50000,
+    "averageMilliseconds" : 205.888361684,
+    "minimumMilliseconds" : 24.2372,
+    "maximumMilliseconds" : 4513.422,
+    "p50Milliseconds" : 164.7218,
+    "p95Milliseconds" : 363.5514,
+    "p99Milliseconds" : 822.3274
+  },
+  "workerProcessingDuration" : {
+    "sampleCount" : 50000,
+    "averageMilliseconds" : 7.99752,
+    "minimumMilliseconds" : 1.0,
+    "maximumMilliseconds" : 892.0,
+    "p50Milliseconds" : 4.0,
+    "p95Milliseconds" : 26.0,
+    "p99Milliseconds" : 69.0
+  },
+  "hikariMaximumPoolSize" : 10,
+  "hikariConnectionTimeoutMilliseconds" : 30000,
+  "poolObservations" : {
+    "maximumActiveConnections" : 10,
+    "maximumTotalConnections" : 10,
+    "maximumThreadsAwaitingConnection" : 28,
+    "samples" : 5159
+  },
+  "databaseCountersBefore" : {
+    "available" : true,
+    "unavailableReason" : null,
+    "counters" : {
+      "Innodb_row_lock_waits" : 0,
+      "Innodb_row_lock_time" : 0
+    }
+  },
+  "databaseCountersAfter" : {
+    "available" : true,
+    "unavailableReason" : null,
+    "counters" : {
+      "Innodb_row_lock_waits" : 231,
+      "Innodb_row_lock_time" : 3753
+    }
+  },
+  "databaseCounterDeltas" : {
+    "available" : true,
+    "unavailableReason" : null,
+    "counters" : {
+      "Innodb_row_lock_waits" : 231,
+      "Innodb_row_lock_time" : 3753
+    }
+  },
+  "balanceReconciled" : true,
+  "expectedSystemBalance" : 102754764.51,
+  "actualSystemBalance" : 102754764.51,
+  "accountBalanceMismatchCount" : 0,
+  "negativeBalanceCount" : 0
+}, {
+  "runId" : "9afc87616ee5",
+  "runPrefix" : "BENCH-9afc87616ee5-",
+  "status" : "PASSED",
+  "integrityDetails" : "",
+  "startedAt" : "2026-12-14T05:56:08.802891900Z",
+  "finishedAt" : "2026-12-14T06:00:12.067498300Z",
+  "javaVersion" : "17.0.20.1",
+  "mysqlVersion" : "8.4.6",
+  "databaseName" : "banking_test_db",
+  "workerCount" : 10,
+  "clientConcurrency" : 40,
+  "queueCapacity" : 100,
+  "operationCount" : 50000,
+  "seed" : 42,
+  "workloadFingerprint" : "02dd378a4cbe17ef08e43068a903b587f71ec80f0d048bbb472c5c39971805a1",
+  "customerCount" : 500,
+  "accountCount" : 1000,
+  "openingBalance" : "100000.00",
+  "depositOperations" : 20000,
+  "withdrawalOperations" : 15000,
+  "transferOperations" : 15000,
+  "warmupOperations" : 20,
+  "shutdownTimeoutSeconds" : 30,
+  "runtimeAvailableProcessors" : 4,
+  "runtimeMaximumMemoryBytes" : 2080374784,
+  "fixtureSetupMilliseconds" : 3666,
+  "warmupMilliseconds" : 611,
+  "measuredElapsedMilliseconds" : 243264,
+  "integrityVerificationMilliseconds" : 5719,
+  "totalSubmittedOperations" : 50000,
+  "completedClientRequests" : 50000,
+  "clientOutcomes" : {
+    "successful" : 50000,
+    "businessRejected" : 0,
+    "duplicate" : 0,
+    "executorRejected" : 0,
+    "unexpectedFailures" : 0,
+    "uncertain" : 0
+  },
+  "persistedTransactions" : 50000,
+  "committedSuccesses" : 50000,
+  "persistedBusinessRejections" : 0,
+  "persistedFailures" : 0,
+  "persistedPendingTransactions" : 0,
+  "auditRecords" : 50000,
+  "failedTransactionRecords" : 0,
+  "attemptRecords" : 50000,
+  "executorSubmittedDelta" : 50000,
+  "executorCompletedDelta" : 50000,
+  "executorRejectedDelta" : 0,
+  "successfulTransactionsPerSecond" : 205.53752651397608,
+  "attemptedOperationsPerSecond" : 205.53752651397608,
+  "endToEndLatency" : {
+    "sampleCount" : 50000,
+    "averageMilliseconds" : 194.485302604,
+    "minimumMilliseconds" : 12.9656,
+    "maximumMilliseconds" : 3331.4757,
+    "p50Milliseconds" : 129.4938,
+    "p95Milliseconds" : 585.2072,
+    "p99Milliseconds" : 886.7674
+  },
+  "workerProcessingDuration" : {
+    "sampleCount" : 50000,
+    "averageMilliseconds" : 12.32826,
+    "minimumMilliseconds" : 2.0,
+    "maximumMilliseconds" : 488.0,
+    "p50Milliseconds" : 5.0,
+    "p95Milliseconds" : 54.0,
+    "p99Milliseconds" : 125.0
+  },
+  "hikariMaximumPoolSize" : 10,
+  "hikariConnectionTimeoutMilliseconds" : 30000,
+  "poolObservations" : {
+    "maximumActiveConnections" : 10,
+    "maximumTotalConnections" : 10,
+    "maximumThreadsAwaitingConnection" : 30,
+    "samples" : 4872
+  },
+  "databaseCountersBefore" : {
+    "available" : true,
+    "unavailableReason" : null,
+    "counters" : {
+      "Innodb_row_lock_waits" : 231,
+      "Innodb_row_lock_time" : 3753
+    }
+  },
+  "databaseCountersAfter" : {
+    "available" : true,
+    "unavailableReason" : null,
+    "counters" : {
+      "Innodb_row_lock_waits" : 544,
+      "Innodb_row_lock_time" : 11086
+    }
+  },
+  "databaseCounterDeltas" : {
+    "available" : true,
+    "unavailableReason" : null,
+    "counters" : {
+      "Innodb_row_lock_waits" : 313,
+      "Innodb_row_lock_time" : 7333
+    }
+  },
+  "balanceReconciled" : true,
+  "expectedSystemBalance" : 102754764.51,
+  "actualSystemBalance" : 102754764.51,
+  "accountBalanceMismatchCount" : 0,
+  "negativeBalanceCount" : 0
+} ]

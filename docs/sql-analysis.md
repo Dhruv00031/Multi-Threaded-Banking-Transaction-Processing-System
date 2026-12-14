@@ -163,7 +163,54 @@ Note Code 1003 rewritten-query messages, which are informational.
 | Account transaction volume | Accounts used `type=index` with `idx_accounts_customer`; customers used `eq_ref` with `PRIMARY`; the derived result used `ref` with `auto_key1`; the source branch used `range` with `idx_transactions_source_created`; the UNION branch used `type=ALL` (estimated 101 rows). Temporary tables and filesort were observed. |
 | Customer history | The transaction table used `range` on `idx_transactions_created_at` with a backward index scan. The customer-account branches used `idx_accounts_customer`, `idx_transactions_source_created`, and `idx_transactions_destination_created`. The derived transaction lookup used `eq_ref` with an automatic distinct key. `UNION` deduplication used a temporary table. |
 
-The tested database contains only 101 recorded transactions. A full scan can
+### Verified 50,000-operation large-dataset evidence
+
+The primary large-dataset evidence is
+[`large-dataset-query-analysis.txt`](./performance/large-dataset-query-analysis.txt).
+It records manual execution against `banking_test_db` for run
+`97272b2723cb` (`BENCH-97272b2723cb-`). The run contains 50,000 measured
+benchmark operations and 20 additional warm-up operations, represented by
+50,020 persisted transactions in the database. All three benchmark
+`EXPLAIN` statements completed successfully, with zero SQL errors. Each
+emitted only a Note Code 1003 informational rewritten-query note.
+
+The stored transaction totals for the run were:
+
+| Transaction type | Count | Total amount |
+|---|---:|---:|
+| DEPOSIT | 20,020 | `11028157.56` |
+| WITHDRAWAL | 15,000 | `8273373.05` |
+| TRANSFER | 15,000 | `8276849.56` |
+
+The customer-history plan used `idx_accounts_customer`,
+`idx_transactions_source_created`, and `idx_transactions_destination_created`.
+It used `PRIMARY` for the final transaction lookup and estimated 303 derived
+rows. `UNION` deduplication, a temporary table, and filesort were observed.
+
+The daily-aggregation plan used range access on `PRIMARY`, estimated 23,808
+rows, considered the composite reporting
+`idx_transactions_status_created_type` index but did not select it, and
+reported temporary-table and filesort work.
+
+The top-account-volume plan used `PRIMARY` range scans for both transaction
+branches, estimated 23,808 rows per branch, and used `PRIMARY` with `eq_ref`
+for account/customer joins. It observed `UNION` deduplication, temporary
+tables, and filesort.
+
+Compared with the earlier 101-recorded-transaction dataset, these plans show
+changes in estimated rows and access methods. The large-dataset queries also
+restrict transactions by the benchmark run prefix and selected date range;
+those filter expressions and prefix-key shape affect optimizer choices.
+Therefore, the plan differences cannot be attributed solely to dataset size.
+Ordinary `EXPLAIN` rows and key choices are estimates, not measured index
+speedups or execution timings.
+
+The official 50,000-operation four-worker comparison is documented separately
+from this SQL plan evidence in
+[`final-large-scale-results.md`](./performance/final-large-scale-results.md).
+
+The original `banking_test_db` demonstration dataset contained only 101
+recorded transactions. A full scan can
 be reasonable for this small dataset: the optimizer may estimate that reading
 the table directly costs less than traversing an index and fetching matching
 rows. Aggregation reports also process a large fraction of qualifying
@@ -173,9 +220,9 @@ larger volumes.
 Although the daily plan listed
 `idx_transactions_status_created_type` as a possible key, it did not select
 it. These results therefore do **not** demonstrate a measured performance
-improvement from that index. Repeat the query analysis with representative large-scale data after an
-opt-in 50,000-transaction benchmark run; no performance timings or index gains
-are claimed here.
+improvement from that index. Large-dataset evidence has now been added from
+run `97272b2723cb`; no performance timings or index gains are claimed from
+ordinary `EXPLAIN` estimates.
 
 ### SQL warning investigation
 
@@ -240,5 +287,7 @@ Thirty-five regular automated tests had previously passed. The manual
 verification report also records `BUILD SUCCESS` for the MySQL integration
 suite. The final SQL execution evidence records all five reports and all three
 EXPLAIN queries completing successfully. It is linked above; its measured
-dataset contains only 101 transactions and is not representative of the
-planned large-scale benchmark.
+original reporting dataset contains only 101 transactions and is not
+representative of the 50,000-operation benchmark. The separate large-dataset
+analysis for run `97272b2723cb` is preserved in
+[`docs/performance/large-dataset-query-analysis.txt`](./performance/large-dataset-query-analysis.txt).

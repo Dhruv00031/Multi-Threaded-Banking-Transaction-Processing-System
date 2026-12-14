@@ -82,10 +82,10 @@ after a successful or rolled-back worker operation. This avoids sharing JDBC
 connections or transaction contexts with account-lock-holding work.
 Persistence adds one bounded database write per handled monetary request and
 can affect throughput, latency, connection-pool occupancy, and index
-maintenance. These effects are design considerations only; they have not been
-measured in the opt-in large-scale benchmark. See the
-[benchmark guide](./docs/performance/benchmark-guide.md); no large-scale MySQL
-workload has been executed or measured yet.
+maintenance. These effects are design considerations only. The
+[large-dataset query analysis](./docs/performance/benchmark-guide.md) records
+50,020 persisted transactions for run `97272b2723cb`, but ordinary
+`EXPLAIN` evidence does not provide measured throughput or index speedups.
 
 The sample data uses reserved `.test` email addresses and is for local
 development only. Scripts are not run automatically by the application.
@@ -361,6 +361,24 @@ execution errors. The previous date-conversion warnings no longer appear;
 the three EXPLAIN statements emit informational Note Code 1003 rewritten-query
 messages.
 
+A separate large-dataset verification was completed for benchmark run
+`97272b2723cb` in `banking_test_db`. The run retained 50,020 persisted
+transactions: 20,020 deposits totaling `11028157.56`, 15,000 withdrawals
+totaling `8273373.05`, and 15,000 transfers totaling `8276849.56`. The 50,020
+total includes 50,000 measured operations plus 20 warm-up operations.
+Its three benchmark `EXPLAIN` statements also completed with zero SQL errors;
+all warnings were informational Note Code 1003 messages.
+
+The customer-history plan used account and source/destination indexes plus
+`PRIMARY`, estimated 303 derived rows, and observed temporary-table/filesort
+work. The daily plan used `PRIMARY` range access, estimated 23,808 rows, and
+considered but did not select the composite reporting index. The top-account
+plan used `PRIMARY` range scans for both branches, estimated 23,808 rows per
+branch, and used `eq_ref` account/customer joins. Its account-prefix filtering
+and date-range predicates influence these choices; plan changes should not be
+attributed solely to the larger dataset or interpreted as measured index
+speedups.
+
 The verified report data includes `LOAD-ACC-001` with 101 successful
 transactions totaling `10500.00`, 100 deposits totaling `10000.00` on
 2026-11-28, and one deposit of `500.00` on 2026-12-13. Failure reporting
@@ -368,10 +386,10 @@ returned no records, and the first customer-history page returned 20 records
 for `LOAD-CUST-001`. Use that ID to reproduce the test-database history; the
 standalone report's demonstration default remains `CUST-1001`.
 
-The dataset contains only 101 recorded transactions. These query plans do not
-establish production-scale performance or measured index improvement. Repeat
-the analysis with representative large-scale data after running the
-50,000-transaction benchmark.
+The original SQL evidence dataset contained only 101 recorded transactions.
+These query plans do not establish production-scale performance or measured
+index improvement. Run `97272b2723cb` later provided 50,020 persisted
+transactions for a separate large-dataset plan analysis.
 
 ## Testing
 
@@ -594,8 +612,44 @@ See [docs/performance/benchmark-guide.md](./docs/performance/benchmark-guide.md)
 for exact PowerShell commands, result metrics, large-data `EXPLAIN` steps, and
 the guarded manual cleanup procedure. Start with the 100-operation run. The
 runner executes one worker configuration at a time; it does not automatically
-start a four-run 200,000-operation comparison. No large-scale MySQL run or
-comparative performance result is claimed in this repository yet.
+start a four-run 200,000-operation comparison. Run `97272b2723cb` has 50,000
+measured operations and 20 warm-up operations, with verified SQL plans, but no
+measured 1/5/10/20-worker throughput comparison is claimed.
+
+#### Final verified 1/5/10/20-worker comparison
+
+The historical 100/500/1,000-operation results above remain separate from the
+official 50,000-operation comparison. The verified mandatory runs were:
+
+| Workers | Successful transactions | Elapsed seconds | Successful TPS | Speedup | Parallel efficiency |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 50,000 | 351.827 | 142.115 | 1.000 | 100.000% |
+| 5 | 50,000 | 257.532 | 194.150 | 1.366 | 27.323% |
+| 10 | 50,000 | 243.264 | 205.538 | 1.446 | 14.463% |
+| 20 | 50,000 | 260.316 | 192.074 | 1.352 | 6.758% |
+
+Ten workers achieved the best observed throughput. Throughput increased
+36.61% from one to five workers and 5.87% from five to ten, while ten to
+twenty workers showed a 6.55% decrease. The median latency improved through
+higher concurrency, but P95/P99 tail latency rose: P95/P99 were 399.885/494.602 ms
+at one worker, 363.551/822.327 ms at five, 585.207/886.767 ms at ten, and
+728.735/1234.013 ms at twenty.
+
+All runs passed financial integrity checks: 50,000 audit records and 50,000
+attempt records per run, no failed outcome categories, no account mismatches,
+and expected/actual system balance `102754764.51`. HikariCP was fixed at 10
+connections. Peak threads awaiting a connection were 0, 28, 30, and 31 for
+1/5/10/20 workers; additional database-wide InnoDB row-lock waits were 0,
+231, 313, and 292, with accumulated row-lock wait times of 0, 3753, 7333,
+and 7413 ms. These observations indicate connection-pool and row-lock
+contention at higher concurrency. CPU scheduling, transaction commits, audit
+recording, and lock wait costs may contribute, but CPU utilization and disk
+I/O were not independently measured. Deadlock counters were unavailable.
+
+Each configuration was measured once. The local results do not establish
+production capacity or repeatable SLO behavior. Full interpretation, timing
+methodology, SQL evidence, and limitations are documented in
+[docs/performance/final-large-scale-results.md](./docs/performance/final-large-scale-results.md).
 
 ### Concurrent API load script
 
@@ -727,9 +781,11 @@ can be stopped with `Ctrl+C`.
   every interleaving, database failure mode, or production workload.
 - The five assignment reports and their read-only APIs are implemented;
   persistent audit/failure listing APIs, historical benchmark-result APIs,
-  and large-data query-plan evidence remain future work. An opt-in 50,000-
-  operation mixed-workload harness is implemented, but has not yet been run
-  against MySQL, so no large-scale performance result is available.
+  and historical benchmark-result visualization remain future work. An opt-in
+  50,000-operation mixed-workload harness is implemented, and run
+  `97272b2723cb` has verified large-dataset SQL-plan evidence. The four
+  official 50,000-operation worker comparisons are complete, with 10 workers
+  achieving the highest observed local throughput.
 - Performance measurements depend on the local JVM, database, hardware,
   configuration, and data. They are not production capacity guarantees.
 - Authentication/authorization, frontend display of paginated transaction
