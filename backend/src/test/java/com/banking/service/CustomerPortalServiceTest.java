@@ -35,11 +35,11 @@ class CustomerPortalServiceTest {
 
     @Test
     void accountLookupScopesQueryToTheAuthenticatedCustomer() {
-        when(users.findByUsername("alice")).thenReturn(Optional.of(customerUser()));
+        when(users.findByUsername("test-user")).thenReturn(Optional.of(customerUser()));
         when(accounts.findByIdAndCustomerId("ACC-B", "CUST-A")).thenReturn(Optional.empty());
 
         AccountNotFoundException error = assertThrows(
-                AccountNotFoundException.class, () -> service.account("alice", "ACC-B"));
+                AccountNotFoundException.class, () -> service.account("test-user", "ACC-B"));
 
         assertEquals("Account 'ACC-B' was not found", error.getMessage());
         verify(accounts).findByIdAndCustomerId("ACC-B", "CUST-A");
@@ -47,7 +47,7 @@ class CustomerPortalServiceTest {
 
     @Test
     void transferUsesPrincipalCustomerAndReturnsNoAccountBalances() {
-        when(users.findByUsername("alice")).thenReturn(Optional.of(customerUser()));
+        when(users.findByUsername("test-user")).thenReturn(Optional.of(customerUser()));
         TransferRequest request = new TransferRequest(
                 "TXN-1", "ACC-A", "ACC-B", new BigDecimal("10.00"), null);
         when(transactions.transferForCustomer(request, "CUST-A")).thenReturn(new TransactionResponse(
@@ -55,7 +55,7 @@ class CustomerPortalServiceTest {
                 new BigDecimal("10.00"), "ACC-A", "ACC-B", new BigDecimal("90.00"),
                 new BigDecimal("110.00"), LocalDateTime.now()));
 
-        CustomerTransferResponse response = service.transfer("alice", request);
+        CustomerTransferResponse response = service.transfer("test-user", request);
 
         assertEquals("TXN-1", response.transactionId());
         assertEquals(TransactionStatus.SUCCESS, response.status());
@@ -66,6 +66,12 @@ class CustomerPortalServiceTest {
     }
 
     private CustomerUser customerUser() {
-        return new CustomerUser("CUS-1", "CUST-A", "alice", "$2a$hash", "ROLE_CUSTOMER", true);
+        return new CustomerUser(
+                "CUS-1",
+                "CUST-A",
+                "test-user",
+                "ARTIFICIAL_TEST_HASH",
+                "ROLE_CUSTOMER",
+                true);
     }
 }

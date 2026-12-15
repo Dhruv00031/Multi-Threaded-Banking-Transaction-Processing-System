@@ -23,6 +23,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
@@ -103,20 +104,22 @@ class SecurityAuthMvcTest {
     @Test
     void successfulAdministratorLoginReturnsSafeResponse() throws Exception {
         BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+        String dummyPassword = "test-" + UUID.randomUUID();
+        String dummyHash = "ARTIFICIAL-" + UUID.randomUUID();
         when(userDetailsService.loadUserByUsername("admin"))
                 .thenReturn(User.withUsername("admin")
-                        .password(encoder.encode("a-strong-password"))
+                        .password(encoder.encode(dummyPassword))
                         .roles("ADMIN")
                         .build());
         when(adminUserRepository.findByUsername("admin"))
                 .thenReturn(Optional.of(new AdminUser(
-                        "ADM-1", "admin", "HASH-MUST-NOT-LEAK",
+                        "ADM-1", "admin", dummyHash,
                         "System Administrator", "ROLE_ADMIN", true)));
 
         mockMvc.perform(post("/api/auth/login")
                         .with(csrf())
                         .param("username", "admin")
-                        .param("password", "a-strong-password"))
+                        .param("password", dummyPassword))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("admin"))
                 .andExpect(jsonPath("$.fullName").value("System Administrator"))
@@ -127,29 +130,32 @@ class SecurityAuthMvcTest {
     @Test
     void incorrectPasswordReturnsGeneric401() throws Exception {
         BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+        String validPassword = "test-" + UUID.randomUUID();
+        String wrongPassword = "test-wrong-" + UUID.randomUUID();
         when(userDetailsService.loadUserByUsername("admin"))
                 .thenReturn(User.withUsername("admin")
-                        .password(encoder.encode("correct-password"))
+                        .password(encoder.encode(validPassword))
                         .roles("ADMIN")
                         .build());
 
         mockMvc.perform(post("/api/auth/login")
                         .with(csrf())
                         .param("username", "admin")
-                        .param("password", "wrong-password"))
+                        .param("password", wrongPassword))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("Invalid username or password"));
     }
 
     @Test
     void unknownUsernameReturnsGeneric401() throws Exception {
+        String wrongPassword = "test-wrong-" + UUID.randomUUID();
         when(userDetailsService.loadUserByUsername(anyString()))
                 .thenThrow(new UsernameNotFoundException("Invalid credentials"));
 
         mockMvc.perform(post("/api/auth/login")
                         .with(csrf())
                         .param("username", "missing")
-                        .param("password", "wrong-password"))
+                        .param("password", wrongPassword))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("Invalid username or password"));
     }
@@ -157,9 +163,10 @@ class SecurityAuthMvcTest {
     @Test
     void disabledAdministratorReturnsGeneric401() throws Exception {
         BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+        String dummyPassword = "test-" + UUID.randomUUID();
         when(userDetailsService.loadUserByUsername("disabled"))
                 .thenReturn(User.withUsername("disabled")
-                        .password(encoder.encode("a-strong-password"))
+                        .password(encoder.encode(dummyPassword))
                         .roles("ADMIN")
                         .disabled(true)
                         .build());
@@ -167,16 +174,17 @@ class SecurityAuthMvcTest {
         mockMvc.perform(post("/api/auth/login")
                         .with(csrf())
                         .param("username", "disabled")
-                        .param("password", "a-strong-password"))
+                        .param("password", dummyPassword))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     @WithMockUser(username = "admin", roles = "ADMIN")
     void authenticatedAdministratorCanReadMeSafely() throws Exception {
+        String dummyHash = "ARTIFICIAL-" + UUID.randomUUID();
         when(adminUserRepository.findByUsername("admin"))
                 .thenReturn(Optional.of(new AdminUser(
-                        "ADM-1", "admin", "HASH-MUST-NOT-LEAK",
+                        "ADM-1", "admin", dummyHash,
                         "System Administrator", "ROLE_ADMIN", true)));
 
         mockMvc.perform(get("/api/auth/me"))

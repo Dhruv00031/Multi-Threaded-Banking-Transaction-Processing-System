@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -53,19 +54,21 @@ class CustomerInitializationServiceTest {
         CustomerRepository customers = mock(CustomerRepository.class);
         AdminUserRepository admins = mock(AdminUserRepository.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
+        String dummyPassword = "test-" + UUID.randomUUID();
+        String dummyHash = "ARTIFICIAL-" + UUID.randomUUID();
         when(customers.findById("CUST-1")).thenReturn(Optional.of(customer()));
         when(users.findByCustomerId("CUST-1")).thenReturn(Optional.empty());
         when(users.findByUsername("customer.one")).thenReturn(Optional.empty());
         when(admins.findByUsername("customer.one")).thenReturn(Optional.empty());
-        when(encoder.encode("a-strong-customer-password")).thenReturn("$2a$encoded");
+        when(encoder.encode(dummyPassword)).thenReturn(dummyHash);
         CustomerInitializationService service = service(
-                true, "CUST-1", "customer.one", "a-strong-customer-password",
+                true, "CUST-1", "customer.one", dummyPassword,
                 users, customers, admins, encoder);
 
         service.run(mock(ApplicationArguments.class));
 
         verify(users).insert(any(CustomerUser.class));
-        verify(encoder).encode("a-strong-customer-password");
+        verify(encoder).encode(dummyPassword);
     }
 
     @Test
@@ -74,13 +77,15 @@ class CustomerInitializationServiceTest {
         CustomerRepository customers = mock(CustomerRepository.class);
         AdminUserRepository admins = mock(AdminUserRepository.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
+        String dummyPassword = "test-" + UUID.randomUUID();
+        String weakPassword = "short";
         when(customers.findById("MISSING")).thenReturn(Optional.empty());
 
         assertThrows(IllegalStateException.class, () -> service(
-                true, "MISSING", "customer.one", "a-strong-customer-password",
+                true, "MISSING", "customer.one", dummyPassword,
                 users, customers, admins, encoder).run(mock(ApplicationArguments.class)));
         assertThrows(IllegalStateException.class, () -> service(
-                true, "CUST-1", "customer.one", "short",
+                true, "CUST-1", "customer.one", weakPassword,
                 users, customers, admins, encoder).run(mock(ApplicationArguments.class)));
         assertThrows(IllegalStateException.class, () -> service(
                 true, "CUST-1", "customer.one", "é".repeat(37),
@@ -94,11 +99,13 @@ class CustomerInitializationServiceTest {
         CustomerRepository customers = mock(CustomerRepository.class);
         AdminUserRepository admins = mock(AdminUserRepository.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
+        String dummyPassword = "test-" + UUID.randomUUID();
+        String dummyHash = "ARTIFICIAL-" + UUID.randomUUID();
         when(customers.findById("CUST-1")).thenReturn(Optional.of(customer()));
         when(users.findByCustomerId("CUST-1")).thenReturn(Optional.of(new CustomerUser(
-                "CUS-existing", "CUST-1", "customer.one", "$2a$hash", "ROLE_CUSTOMER", true)));
+                "CUS-existing", "CUST-1", "customer.one", dummyHash, "ROLE_CUSTOMER", true)));
 
-        service(true, "CUST-1", "different-name", "a-strong-customer-password",
+        service(true, "CUST-1", "different-name", dummyPassword,
                 users, customers, admins, encoder).run(mock(ApplicationArguments.class));
 
         verify(users, never()).insert(any());

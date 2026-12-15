@@ -12,13 +12,13 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.mock;
 
 class CustomerAuthenticationProviderTest {
 
@@ -30,15 +30,17 @@ class CustomerAuthenticationProviderTest {
 
     @Test
     void customerNamespaceAuthenticatesOnlyEnabledCustomerCredentials() {
-        when(repository.findByUsername("customer.one")).thenReturn(Optional.of(new CustomerUser(
-                "CUS-1", "CUST-1", "customer.one", encoder.encode("customer-password"),
+        String username = "test-user-" + UUID.randomUUID();
+        String validPassword = "test-" + UUID.randomUUID();
+        when(repository.findByUsername(username)).thenReturn(Optional.of(new CustomerUser(
+                "CUS-1", "CUST-1", username, encoder.encode(validPassword),
                 "ROLE_CUSTOMER", true)));
-        when(admins.findByUsername("customer.one")).thenReturn(Optional.empty());
+        when(admins.findByUsername(username)).thenReturn(Optional.empty());
 
         Authentication result = provider.authenticate(
-                new CustomerLoginAuthenticationToken("customer.one", "customer-password"));
+                new CustomerLoginAuthenticationToken(username, validPassword));
 
-        assertEquals("customer.one", result.getName());
+        assertEquals(username, result.getName());
         assertEquals("ROLE_CUSTOMER", result.getAuthorities().iterator().next().getAuthority());
         assertFalse(provider.supports(
                 org.springframework.security.authentication.UsernamePasswordAuthenticationToken.class));
@@ -46,33 +48,41 @@ class CustomerAuthenticationProviderTest {
 
     @Test
     void wrongPasswordUnknownAndDisabledCustomersCannotAuthenticate() {
-        when(repository.findByUsername("customer.one")).thenReturn(Optional.of(new CustomerUser(
-                "CUS-1", "CUST-1", "customer.one", encoder.encode("customer-password"),
+        String username = "test-user-" + UUID.randomUUID();
+        String disabledUsername = "test-disabled-" + UUID.randomUUID();
+        String validPassword = "test-" + UUID.randomUUID();
+        String wrongPassword = "test-wrong-" + UUID.randomUUID();
+        when(repository.findByUsername(username)).thenReturn(Optional.of(new CustomerUser(
+                "CUS-1", "CUST-1", username, encoder.encode(validPassword),
                 "ROLE_CUSTOMER", true)));
-        when(repository.findByUsername("disabled")).thenReturn(Optional.of(new CustomerUser(
-                "CUS-2", "CUST-2", "disabled", encoder.encode("customer-password"),
+        when(repository.findByUsername(disabledUsername)).thenReturn(Optional.of(new CustomerUser(
+                "CUS-2", "CUST-2", disabledUsername, encoder.encode(validPassword),
                 "ROLE_CUSTOMER", false)));
-        when(admins.findByUsername("customer.one")).thenReturn(Optional.empty());
-        when(admins.findByUsername("disabled")).thenReturn(Optional.empty());
+        when(admins.findByUsername(username)).thenReturn(Optional.empty());
+        when(admins.findByUsername(disabledUsername)).thenReturn(Optional.empty());
 
         assertThrows(BadCredentialsException.class, () -> provider.authenticate(
-                new CustomerLoginAuthenticationToken("customer.one", "wrong-password")));
+                new CustomerLoginAuthenticationToken(username, wrongPassword)));
         assertThrows(DisabledException.class, () -> provider.authenticate(
-                new CustomerLoginAuthenticationToken("disabled", "customer-password")));
+                new CustomerLoginAuthenticationToken(disabledUsername, validPassword)));
         when(repository.findByUsername("missing")).thenReturn(Optional.empty());
+        String missingPassword = "test-" + UUID.randomUUID();
         assertThrows(UsernameNotFoundException.class, () -> provider.authenticate(
-                new CustomerLoginAuthenticationToken("missing", "customer-password")));
+                new CustomerLoginAuthenticationToken("missing", missingPassword)));
     }
 
     @Test
     void customerFlowRejectsAnAdministratorUsernameCollision() {
-        when(repository.findByUsername("same-name")).thenReturn(Optional.of(new CustomerUser(
-                "CUS-1", "CUST-1", "same-name", encoder.encode("customer-password"),
+        String username = "test-collision-" + UUID.randomUUID();
+        String dummyPassword = "test-" + UUID.randomUUID();
+        String dummyHash = "ARTIFICIAL-" + UUID.randomUUID();
+        when(repository.findByUsername(username)).thenReturn(Optional.of(new CustomerUser(
+                "CUS-1", "CUST-1", username, encoder.encode(dummyPassword),
                 "ROLE_CUSTOMER", true)));
-        when(admins.findByUsername("same-name")).thenReturn(Optional.of(new AdminUser(
-                "ADM-1", "same-name", "$2a$hash", "Admin", "ROLE_ADMIN", true)));
+        when(admins.findByUsername(username)).thenReturn(Optional.of(new AdminUser(
+                "ADM-1", username, dummyHash, "Test Admin", "ROLE_ADMIN", true)));
 
         assertThrows(BadCredentialsException.class, () -> provider.authenticate(
-                new CustomerLoginAuthenticationToken("same-name", "customer-password")));
+                new CustomerLoginAuthenticationToken(username, dummyPassword)));
     }
 }

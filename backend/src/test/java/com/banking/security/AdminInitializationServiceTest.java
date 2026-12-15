@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -43,12 +44,14 @@ class AdminInitializationServiceTest {
     void existingUsernameIsPreservedWithoutPasswordRewrite() {
         AdminUserRepository repository = mock(AdminUserRepository.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
+        String dummyPassword = "test-" + UUID.randomUUID();
+        String dummyHash = "ARTIFICIAL-" + UUID.randomUUID();
         when(repository.findByUsername("admin"))
                 .thenReturn(Optional.of(new AdminUser(
-                        "ADM-1", "admin", "$2a$already", "Existing", "ROLE_ADMIN", true)));
+                        "ADM-1", "admin", dummyHash, "Existing", "ROLE_ADMIN", true)));
         AdminInitializationService service = new AdminInitializationService(
                 repository, encoder, true, "admin",
-                "a-different-new-password", "New Name");
+                dummyPassword, "Test Administrator");
 
         service.run(arguments);
 
@@ -60,13 +63,14 @@ class AdminInitializationServiceTest {
     void explicitProvisioningRejectsWeakPasswordAndMissingUsername() {
         AdminUserRepository repository = mock(AdminUserRepository.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
+        String dummyPassword = "test-" + UUID.randomUUID();
 
         AdminInitializationService weak = new AdminInitializationService(
                 repository, encoder, true, "admin", "short", "Administrator");
         assertThrows(IllegalStateException.class, () -> weak.run(arguments));
 
         AdminInitializationService missing = new AdminInitializationService(
-                repository, encoder, true, "", "a-valid-password", "Administrator");
+                repository, encoder, true, "", dummyPassword, "Administrator");
         assertThrows(IllegalStateException.class, () -> missing.run(arguments));
     }
 

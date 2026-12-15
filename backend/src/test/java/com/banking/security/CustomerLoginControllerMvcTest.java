@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -65,23 +66,26 @@ class CustomerLoginControllerMvcTest {
 
     @Test
     void customerLoginCreatesCustomerSessionAndSafeIdentity() throws Exception {
+        String username = "test-user-" + UUID.randomUUID();
+        String dummyPassword = "test-" + UUID.randomUUID();
+        String dummyHash = "ARTIFICIAL-" + UUID.randomUUID();
         when(authenticationManager.authenticate(any()))
                 .thenReturn(UsernamePasswordAuthenticationToken.authenticated(
-                        "alice", null, List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER"))));
-        when(customerUserRepository.findByUsername("alice")).thenReturn(Optional.of(
-                new CustomerUser("CUS-1", "CUST-1", "alice", "$2a$hash", "ROLE_CUSTOMER", true)));
+                        username, null, List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER"))));
+        when(customerUserRepository.findByUsername(username)).thenReturn(Optional.of(
+                new CustomerUser("CUS-1", "CUST-1", username, dummyHash, "ROLE_CUSTOMER", true)));
         when(customerRepository.findById("CUST-1")).thenReturn(Optional.of(
-                new Customer("CUST-1", "Alice", "alice@example.test", null, LocalDateTime.now())));
+                new Customer("CUST-1", "Test Customer", "test.customer@example.test", null, LocalDateTime.now())));
 
         var result = mockMvc.perform(post("/api/customer/auth/login")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                        .param("username", "alice")
-                        .param("password", "not-returned"))
+                        .param("username", username)
+                        .param("password", dummyPassword))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("ROLE_CUSTOMER"))
                 .andExpect(jsonPath("$.customerId").value("CUST-1"))
-                .andExpect(jsonPath("$.fullName").value("Alice"))
+                .andExpect(jsonPath("$.fullName").value("Test Customer"))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist())
                 .andExpect(header().exists("Cache-Control"))
                 .andReturn();
@@ -101,9 +105,11 @@ class CustomerLoginControllerMvcTest {
 
     @Test
     void customerLoginRequiresCsrfAndReturnsGenericCredentialErrors() throws Exception {
+        String username = "test-user-" + UUID.randomUUID();
+        String dummyPassword = "test-" + UUID.randomUUID();
         mockMvc.perform(post("/api/customer/auth/login")
-                        .param("username", "alice")
-                        .param("password", "wrong"))
+                        .param("username", username)
+                        .param("password", dummyPassword))
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(post("/api/customer/auth/login")
@@ -117,8 +123,8 @@ class CustomerLoginControllerMvcTest {
         mockMvc.perform(post("/api/customer/auth/login")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                        .param("username", "alice")
-                        .param("password", "wrong"))
+                        .param("username", username)
+                        .param("password", dummyPassword))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("Invalid username or password"));
         verify(authenticationManager).authenticate(any());
