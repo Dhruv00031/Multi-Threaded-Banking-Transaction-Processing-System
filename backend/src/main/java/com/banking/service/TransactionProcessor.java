@@ -182,6 +182,11 @@ public class TransactionProcessor {
         for (String accountId : accountIds) {
             Account account = accountRepository.findByIdForUpdate(accountId)
                     .orElseThrow(() -> new AccountNotFoundException(accountId));
+            if (command.ownerCustomerId() != null
+                    && accountId.equals(command.sourceAccountId())
+                    && !command.ownerCustomerId().equals(account.customerId())) {
+                throw new AccountNotFoundException(command.sourceAccountId());
+            }
             accounts.put(accountId, account);
         }
         return accounts;

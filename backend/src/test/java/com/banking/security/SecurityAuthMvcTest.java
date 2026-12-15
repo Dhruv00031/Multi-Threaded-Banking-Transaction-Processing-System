@@ -5,6 +5,9 @@ import com.banking.controller.AuthController;
 import com.banking.controller.TransactionController;
 import com.banking.model.AdminUser;
 import com.banking.repository.AdminUserRepository;
+import com.banking.repository.CustomerRepository;
+import com.banking.repository.CustomerUserRepository;
+import com.banking.service.CustomerPortalService;
 import com.banking.service.AccountService;
 import com.banking.service.TransactionService;
 import com.banking.service.TransactionAttemptRecorder;
@@ -47,6 +50,18 @@ class SecurityAuthMvcTest {
 
     @MockBean
     private AdminUserRepository adminUserRepository;
+
+    @MockBean
+    private CustomerRepository customerRepository;
+
+    @MockBean
+    private CustomerUserRepository customerUserRepository;
+
+    @MockBean
+    private CustomerAuthenticationProvider customerAuthenticationProvider;
+
+    @MockBean
+    private CustomerPortalService customerPortalService;
 
     @MockBean
     private AccountService accountService;
@@ -178,6 +193,30 @@ class SecurityAuthMvcTest {
         mockMvc.perform(get("/api/accounts/ACC-1")
                         .header("Accept", "application/json"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void customerCannotAccessAdministrativeApis() throws Exception {
+        mockMvc.perform(get("/api/reports/daily-transactions")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                                .user("customer").roles("CUSTOMER"))
+                        .header("Accept", "application/json"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/transactions/deposit")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                                .user("customer").roles("CUSTOMER"))
+                        .with(csrf())
+                        .header("Accept", "application/json")
+                        .contentType("application/json")
+                        .content("{\"transactionId\":\"TXN-1\",\"accountId\":\"ACC-1\",\"amount\":10.00}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void unauthenticatedCustomerApiReturns401() throws Exception {
+        mockMvc.perform(get("/api/customer/profile")
+                        .header("Accept", "application/json"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

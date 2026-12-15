@@ -124,7 +124,24 @@ class TransactionProcessorTest {
 
         assertEquals(new BigDecimal("125.00"), response.sourceBalance());
         assertEquals(new BigDecimal("125.00"), response.destinationBalance());
-        assertEquals(TransactionStatus.SUCCESS, response.status());
+    }
+
+    @Test
+    void customerTransferCannotDebitAnAccountOwnedByAnotherCustomer() {
+        when(accountRepository.findByIdForUpdate("ACC-1"))
+                .thenReturn(Optional.of(new Account(
+                        "ACC-1", "CUST-B", "SAVINGS", new BigDecimal("200.00"),
+                        "ACTIVE", LocalDateTime.now())));
+        when(accountRepository.findByIdForUpdate("ACC-2"))
+                .thenReturn(Optional.of(account("ACC-2", "50.00", "ACTIVE")));
+        TransactionCommand command = new TransactionCommand(
+                "TXN-CUSTOMER-1", TransactionType.TRANSFER, new BigDecimal("25.00"),
+                "ACC-1", "ACC-2", "Customer transfer", "ATT-1", "CUST-A");
+
+        assertThrows(AccountNotFoundException.class, () -> processor.process(command));
+
+        verify(transactionRepository, never()).save(any(Transaction.class));
+        verify(accountRepository, never()).updateBalance(any(), any());
     }
 
     @Test

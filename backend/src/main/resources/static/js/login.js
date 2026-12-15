@@ -7,7 +7,10 @@
   const submit = document.getElementById("login-submit");
   const toggle = document.getElementById("toggle-password");
   const alert = document.getElementById("login-alert");
+  const customerTab = document.getElementById("customer-tab");
+  const adminTab = document.getElementById("admin-tab");
   let csrf = null;
+  let loginRole = "customer";
 
   function showAlert(message) {
     alert.textContent = message;
@@ -30,6 +33,21 @@
     csrf = await response.json();
   }
 
+  function selectRole(role) {
+    loginRole = role;
+    const customerSelected = role === "customer";
+    customerTab.classList.toggle("active", customerSelected);
+    customerTab.setAttribute("aria-pressed", String(customerSelected));
+    adminTab.classList.toggle("active", !customerSelected);
+    adminTab.setAttribute("aria-pressed", String(!customerSelected));
+    document.getElementById("login-title").textContent =
+      customerSelected ? "Customer Login" : "Admin Login";
+    clearAlert();
+  }
+
+  customerTab.addEventListener("click", function () { selectRole("customer"); });
+  adminTab.addEventListener("click", function () { selectRole("admin"); });
+
   toggle.addEventListener("click", function () {
     const shown = password.type === "text";
     password.type = shown ? "password" : "text";
@@ -50,11 +68,11 @@
     submit.textContent = "Signing in...";
     try {
       if (!csrf) await loadCsrf();
-      const body = new URLSearchParams({
-        username: userValue,
-        password: password.value
-      });
-      const response = await fetch("/api/auth/login", {
+      const body = new URLSearchParams({ username: userValue, password: password.value });
+      const endpoint = loginRole === "customer"
+        ? "/api/customer/auth/login"
+        : "/api/auth/login";
+      const response = await fetch(endpoint, {
         method: "POST",
         credentials: "same-origin",
         headers: {
@@ -69,16 +87,34 @@
         showAlert("Invalid username or password.");
         return;
       }
-      const renewedHeader = response.headers.get(csrf.headerName);
-      if (renewedHeader) csrf.token = renewedHeader;
-      window.location.replace("/");
+      const identity = await response.json();
+      const renewedToken = response.headers.get(csrf.headerName);
+      if (renewedToken) csrf.token = renewedToken;
+      if (identity.role === "ROLE_CUSTOMER") {
+        window.location.replace("/customer.html");
+      } else if (identity.role === "ROLE_ADMIN") {
+        window.location.replace("/");
+      } else {
+        showAlert("Unable to verify the authenticated account.");
+      }
     } catch (error) {
       showAlert("Unable to reach the login service.");
     } finally {
       submit.disabled = false;
-      submit.textContent = "Sign in";
+      submit.textContent = "Sign in securely";
     }
   });
+
+  fetch("/api/auth/me", {
+    credentials: "same-origin",
+    headers: { "Accept": "application/json" },
+    cache: "no-store"
+  }).then(function (response) {
+    return response.ok ? response.json() : null;
+  }).then(function (identity) {
+    if (identity && identity.role === "ROLE_CUSTOMER") window.location.replace("/customer.html");
+    if (identity && identity.role === "ROLE_ADMIN") window.location.replace("/");
+  }).catch(function () {});
 
   loadCsrf().catch(function () {
     showAlert("Unable to initialize secure login.");

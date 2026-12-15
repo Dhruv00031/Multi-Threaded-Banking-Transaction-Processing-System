@@ -97,6 +97,19 @@
     },
     getExecutorStats: function () {
       return request("/api/transactions/executor/stats");
+    },
+    getCustomerProfile: function () {
+      return request("/api/customer/profile");
+    },
+    getCustomerAccounts: function () {
+      return request("/api/customer/accounts");
+    },
+    getCustomerTransactions: function (page, size) {
+      return request("/api/customer/transactions?page=" + encodeURIComponent(page || 0)
+        + "&size=" + encodeURIComponent(size || 20));
+    },
+    customerTransfer: function (body) {
+      return request("/api/customer/transfers", { method: "POST", body: JSON.stringify(body) });
     }
   };
 })();

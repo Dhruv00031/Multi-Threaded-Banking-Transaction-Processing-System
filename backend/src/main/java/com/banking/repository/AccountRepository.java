@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.util.Optional;
+import java.util.List;
 
 @Repository
 public class AccountRepository {
@@ -32,6 +33,32 @@ public class AccountRepository {
                                 + "FROM accounts WHERE account_id = ?",
                         ACCOUNT_ROW_MAPPER,
                         accountId)
+                .stream()
+                .findFirst();
+    }
+
+    public List<Account> findAllByCustomerId(String customerId) {
+        return jdbcTemplate.query(
+                """
+                        SELECT account_id, customer_id, account_type, balance, status, created_at
+                        FROM accounts
+                        WHERE customer_id = ?
+                        ORDER BY account_id
+                        """,
+                ACCOUNT_ROW_MAPPER,
+                customerId);
+    }
+
+    public Optional<Account> findByIdAndCustomerId(String accountId, String customerId) {
+        return jdbcTemplate.query(
+                        """
+                                SELECT account_id, customer_id, account_type, balance, status, created_at
+                                FROM accounts
+                                WHERE account_id = ? AND customer_id = ?
+                                """,
+                        ACCOUNT_ROW_MAPPER,
+                        accountId,
+                        customerId)
                 .stream()
                 .findFirst();
     }

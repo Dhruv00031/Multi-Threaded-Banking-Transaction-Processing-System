@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Administrator Login - Banking Transaction Processing System</title>
+  <title>Secure Login - Banking Transaction Processing System</title>
   <link rel="stylesheet" href="/css/login.css">
 </head>
 <body>
@@ -11,8 +11,12 @@
     <section class="login-card" aria-labelledby="login-title">
       <div class="brand-mark" aria-hidden="true">BT</div>
       <p class="system-name">Banking Transaction Processing System</p>
-      <h1 id="login-title">Administrator Login</h1>
-      <p class="authorized-notice">Authorized banking personnel only.</p>
+      <h1 id="login-title">Welcome back</h1>
+      <p class="authorized-notice">Sign in securely to continue.</p>
+      <div class="login-tabs" role="group" aria-label="Choose sign-in type">
+        <button id="customer-tab" class="login-tab active" type="button" aria-pressed="true">Customer Login</button>
+        <button id="admin-tab" class="login-tab" type="button" aria-pressed="false">Admin Login</button>
+      </div>
       <div id="login-alert" class="alert" role="alert" aria-live="polite"></div>
       <form id="login-form" novalidate>
         <div class="field">
@@ -26,7 +30,7 @@
             <button id="toggle-password" class="show-password" type="button" aria-label="Show password" aria-pressed="false">Show</button>
           </div>
         </div>
-        <button id="login-submit" class="login-button" type="submit">Sign in</button>
+        <button id="login-submit" class="login-button" type="submit">Sign in securely</button>
       </form>
     </section>
   </main>

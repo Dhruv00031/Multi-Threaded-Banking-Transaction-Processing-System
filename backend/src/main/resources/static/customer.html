@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customer Banking - Banking Transaction Processing System</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="customer-portal">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/customer.html">
+        <span class="brand-mark" aria-hidden="true">BT</span>
+        <span><span class="brand-title">Banking</span><span class="brand-subtitle">Customer portal</span></span>
+      </a>
+      <div class="authenticated-user">
+        <span id="customer-name" aria-live="polite">Loading profile...</span>
+        <button id="logout" class="button secondary" type="button">Logout</button>
+      </div>
+    </div>
+  </header>
+  <main class="main">
+    <section class="page-heading">
+      <div><h1>Your accounts</h1><p>View your balances and recent activity.</p></div>
+    </section>
+    <div id="portal-alert" class="alert" role="alert" aria-live="polite"></div>
+    <section class="panel">
+      <h2>Linked bank accounts</h2>
+      <div id="accounts" class="grid grid-3" aria-live="polite">Loading accounts...</div>
+    </section>
+    <section class="panel">
+      <h2>Recent transactions</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Transaction</th><th>Type</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody id="transactions"><tr><td colspan="5">Loading transactions...</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel form-panel">
+      <h2>Transfer funds</h2>
+      <p>Transfers can only be made from one of your active accounts.</p>
+      <form id="transfer-form">
+        <div class="field">
+          <label for="source-account">From your account</label>
+          <select id="source-account" required></select>
+        </div>
+        <div class="field">
+          <label for="destination-account">Destination account</label>
+          <input id="destination-account" maxlength="36" required>
+        </div>
+        <div class="field">
+          <label for="transfer-amount">Amount</label>
+          <input id="transfer-amount" type="number" min="0.01" step="0.01" required>
+        </div>
+        <button id="transfer-submit" class="button primary" type="submit">Submit transfer</button>
+      </form>
+    </section>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/customer.js"></script>
+</body>
+</html>

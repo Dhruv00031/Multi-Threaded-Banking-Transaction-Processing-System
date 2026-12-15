@@ -81,6 +81,18 @@ public class TransactionService {
                 newAttemptId()));
     }
 
+    public TransactionResponse transferForCustomer(TransferRequest request, String ownerCustomerId) {
+        return process(new TransactionCommand(
+                request.transactionId(),
+                TransactionType.TRANSFER,
+                request.amount(),
+                request.sourceAccountId(),
+                request.destinationAccountId(),
+                request.description(),
+                newAttemptId(),
+                ownerCustomerId));
+    }
+
     public Transaction getTransaction(String transactionId) {
         return transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new TransactionNotFoundException(transactionId));

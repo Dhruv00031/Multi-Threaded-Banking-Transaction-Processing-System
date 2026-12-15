@@ -35,10 +35,12 @@ script after selecting `banking_db` or `banking_test_db`.
 
 ## Administrator authentication
 
-The application uses database-backed Spring Security session authentication.
-Protected banking pages and `/api/**` require `ROLE_ADMIN`. A login page,
-static login assets, the CSRF endpoint, and login processing are public.
-The server denies unspecified routes.
+The application uses database-backed Spring Security session authentication
+for `ROLE_ADMIN` and `ROLE_CUSTOMER`. The common login page defaults to
+Customer Login and provides an Admin Login option. Administrator pages and
+existing banking APIs remain restricted to `ROLE_ADMIN`; only the customer
+dashboard and `/api/customer/**` are available to customers. The server
+denies unspecified routes.
 
 ### Database migration
 
@@ -81,7 +83,7 @@ Authentication endpoints:
 |---|---|---|---|
 | `GET` | `/api/auth/csrf` | Public | JSON token and header name |
 | `POST` | `/api/auth/login` | Public login processing | Form fields `username` and `password` |
-| `GET` | `/api/auth/me` | Administrator | Read-only JSON identity |
+| `GET` | `/api/auth/me` | Any authenticated role | Read-only JSON identity |
 | `POST` | `/api/auth/logout` | Administrator | CSRF-protected; invalidates session |
 
 Example login:
@@ -114,6 +116,121 @@ Passwords and session identifiers are never stored in browser storage.
 Detailed security behavior is in
 [docs/security-design.md](./docs/security-design.md); the `admin_users` entity
 is documented in [docs/er-diagram.md](./docs/er-diagram.md).
+
+### Customer login and portal
+
+The customer credential table is separate from administrator credentials.
+Run the safe migration manually after the base schema has created `customers`:
+
+```text
+mysql> USE banking_db;
+mysql> SOURCE database/customer_users_migration.sql;
+mysql> SHOW CREATE TABLE customer_users;
+```
+
+For explicit commands in both databases, start the MySQL client from the
+repository root and run the appropriate block:
+
+```text
+mysql> USE banking_test_db;
+mysql> SOURCE database/customer_users_migration.sql;
+mysql> SHOW CREATE TABLE customer_users;
+
+mysql> USE banking_db;
+mysql> SOURCE database/customer_users_migration.sql;
+mysql> SHOW CREATE TABLE customer_users;
+```
+
+The table links to an existing customer through `customer_id VARCHAR(36)`,
+enforces one login per customer, and stores only BCrypt hashes. It does not
+create customers or financial accounts. `user_id` is `CUS-` plus a UUID
+(40 characters), matched by both `database/schema.sql` and the migration.
+
+Customer provisioning is opt-in. Confirm that both IDs exist in the selected
+database, and set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` for that database.
+Then run the following from the repository root. Each non-web
+invocation provisions one existing customer and exits; the two sample IDs are
+from the sample data:
+
+```powershell
+function Invoke-CustomerProvision {
+  param([string]$CustomerId, [string]$Username)
+  $env:CUSTOMER_BOOTSTRAP_ENABLED = 'true'
+  $env:CUSTOMER_BOOTSTRAP_CUSTOMER_ID = $CustomerId
+  $env:CUSTOMER_BOOTSTRAP_USERNAME = $Username
+  $securePassword = Read-Host "Password for $Username (12+ characters)" -AsSecureString
+  $env:CUSTOMER_BOOTSTRAP_PASSWORD = (New-Object System.Net.NetworkCredential('', $securePassword)).Password
+  try {
+    & 'D:\apache-maven-3.10.2-bin\apache-maven-3.10.2\bin\mvn.cmd' `
+      -f .\backend\pom.xml spring-boot:run `
+      '-Dspring-boot.run.arguments=--spring.main.web-application-type=none'
+    if ($LASTEXITCODE -ne 0) { throw "Customer provisioning failed for $CustomerId" }
+  } finally {
+    $env:CUSTOMER_BOOTSTRAP_PASSWORD = $null
+    $env:CUSTOMER_BOOTSTRAP_ENABLED = $null
+    $env:CUSTOMER_BOOTSTRAP_CUSTOMER_ID = $null
+    $env:CUSTOMER_BOOTSTRAP_USERNAME = $null
+  }
+}
+
+Invoke-CustomerProvision -CustomerId 'CUST-1001' -Username 'customer-one'
+Invoke-CustomerProvision -CustomerId 'CUST-1002' -Username 'customer-two'
+```
+
+The password must be at least 12 characters and at most 72 UTF-8 bytes.
+Existing customer mappings are preserved; username conflicts with administrator
+or customer credentials are rejected. There is no public registration flow.
+
+| Method | URL | Request |
+|---|---|---|
+| `POST` | `/api/auth/login` | Admin form fields `username`, `password` |
+| `POST` | `/api/customer/auth/login` | Customer form fields `username`, `password` |
+| `GET` | `/api/auth/me` | Shared authenticated identity; customer ID only for a customer |
+| `POST` | `/api/auth/logout` | Shared authenticated route; CSRF-protected |
+| `GET` | `/api/customer/profile` | Authenticated customer's own profile |
+| `GET` | `/api/customer/accounts` | Own linked account balances |
+| `GET` | `/api/customer/accounts/{accountId}` | Own account only |
+| `GET` | `/api/customer/transactions?page=0&size=20` | Own history, size capped at 100 |
+| `POST` | `/api/customer/transfers` | Existing transfer JSON; CSRF required |
+
+Both login endpoints use `Content-Type: application/x-www-form-urlencoded`
+with exactly `username` and `password` fields; no role is accepted from the
+client. Admin login uses `/api/auth/login`, and customer login uses
+`/api/customer/auth/login`. A successful customer response includes
+`username`, `fullName`, `role: "ROLE_CUSTOMER"` and that customer's
+`customerId`; credentials and hashes are never returned.
+
+Customer transfer JSON:
+
+```json
+{
+  "transactionId": "TXN-customer-generated-unique-id",
+  "sourceAccountId": "ACC-1001",
+  "destinationAccountId": "ACC-1002",
+  "amount": 25.00,
+  "description": "Optional transfer note"
+}
+```
+
+Customer transfer responses contain the transaction result but omit account
+balances and other-participant account identifiers.
+
+The server derives customer identity from the authenticated session principal.
+Transfer source ownership is verified against the locked source account inside
+the existing worker-thread database transaction. A customer can send funds to
+a valid destination account but cannot deposit, withdraw, access global
+transactions or reporting, or use administrator routes. Inaccessible and
+nonexistent account IDs produce the same account-not-found response.
+
+For isolation verification, provision two customer logins linked to different
+existing customer records, sign in as customer one, then request customer
+two's account using `GET /api/customer/accounts/{accountId}` and attempt a
+transfer from it. Both must be rejected; verify that neither account balance
+changed. Also verify the selected user's own profile/accounts, transfer to a
+valid other customer's destination, and that customer credentials fail at
+`/api/auth/login` while administrator credentials fail at
+`/api/customer/auth/login`. State-changing requests require the CSRF token from
+`GET /api/auth/csrf`.
 
 ### Transaction-attempt traceability
 

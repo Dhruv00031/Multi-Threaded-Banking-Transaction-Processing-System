@@ -1,5 +1,7 @@
 package com.banking.exception;
 
+import com.banking.controller.AccountController;
+import com.banking.controller.TransactionController;
 import com.banking.service.AccountService;
 import com.banking.service.CustomerService;
 import com.banking.service.ReportService;
@@ -23,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
-@WebMvcTest
+@WebMvcTest(controllers = {AccountController.class, TransactionController.class})
 @WithMockUser(username = "test-admin", roles = "ADMIN")
 class GlobalExceptionHandlerTest {
 

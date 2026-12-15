@@ -1,6 +1,5 @@
 package com.banking.security;
 
-import com.banking.dto.AuthenticatedUserResponse;
 import com.banking.repository.AdminUserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
@@ -11,29 +10,31 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
+import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
-import org.springframework.security.access.AccessDeniedException;
 
 import java.io.IOException;
 import java.time.Instant;
-import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @Configuration
@@ -45,11 +46,11 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        return new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
     }
 
     @Bean
-    public DaoAuthenticationProvider authenticationProvider(
+    public DaoAuthenticationProvider adminAuthenticationProvider(
             CustomUserDetailsService userDetailsService,
             PasswordEncoder passwordEncoder) {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
@@ -60,8 +61,11 @@ public class SecurityConfig {
 
     @Bean
     public AuthenticationManager authenticationManager(
-            AuthenticationConfiguration configuration) throws Exception {
-        return configuration.getAuthenticationManager();
+            DaoAuthenticationProvider adminAuthenticationProvider,
+            CustomerAuthenticationProvider customerAuthenticationProvider) {
+        return new ProviderManager(List.of(
+                adminAuthenticationProvider,
+                customerAuthenticationProvider));
     }
 
     @Bean
@@ -70,23 +74,30 @@ public class SecurityConfig {
     }
 
     @Bean
+    public SecurityContextRepository securityContextRepository() {
+        return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
+    public SessionAuthenticationStrategy customerSessionAuthenticationStrategy() {
+        return new ChangeSessionIdAuthenticationStrategy();
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
+            AuthenticationManager authenticationManager,
             CsrfTokenRepository csrfTokenRepository,
-            CustomUserDetailsService userDetailsService,
+            SecurityContextRepository securityContextRepository,
             AdminUserRepository adminUserRepository,
-            PasswordEncoder passwordEncoder,
             ObjectMapper objectMapper) throws Exception {
 
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(userDetailsService);
-        provider.setPasswordEncoder(passwordEncoder);
-
         http
-            .authenticationProvider(provider)
+            .authenticationManager(authenticationManager)
+            .securityContext(context -> context.securityContextRepository(securityContextRepository))
             .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))
             .sessionManagement(session -> session
-                    .sessionFixation(fixation -> fixation.migrateSession())
+                    .sessionFixation(fixation -> fixation.changeSessionId())
                     .sessionConcurrency(concurrency -> concurrency.maximumSessions(1)))
             .authorizeHttpRequests(authorize -> authorize
                     .requestMatchers(
@@ -96,8 +107,13 @@ public class SecurityConfig {
                             "/images/**",
                             "/favicon.ico",
                             "/api/auth/login",
-                            "/api/auth/csrf")
+                            "/api/auth/csrf",
+                            "/api/customer/auth/login")
                     .permitAll()
+                    .requestMatchers("/api/auth/me", "/api/auth/logout")
+                    .authenticated()
+                    .requestMatchers("/customer.html", "/api/customer/**")
+                    .hasRole("CUSTOMER")
                     .requestMatchers(
                             "/",
                             "/index.html",
@@ -115,7 +131,7 @@ public class SecurityConfig {
                     .authenticationEntryPoint((request, response, exception) ->
                             authenticationRequired(request, response, objectMapper))
                     .accessDeniedHandler((request, response, exception) ->
-                            accessDenied(request, response, exception, objectMapper)))
+                            accessDenied(request, response, objectMapper)))
             .formLogin(form -> form
                     .loginPage("/login.html")
                     .loginProcessingUrl("/api/auth/login")
@@ -151,19 +167,17 @@ public class SecurityConfig {
             response.setStatus(HttpStatus.OK.value());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 
-            AdminUserResponseValue value = adminUserRepository
-                    .findByUsername(authentication.getName())
-                    .map(admin -> new AdminUserResponseValue(
-                            admin.username(),
-                            admin.fullName(),
-                            "ROLE_ADMIN"))
-                    .orElse(new AdminUserResponseValue(
-                            authentication.getName(),
-                            authentication.getName(),
-                            "ROLE_ADMIN"));
-            LOGGER.info("securityEvent=LOGIN_SUCCESS username={}",
-                    safeLog(authentication.getName()));
-            writeJson(objectMapper, response, value);
+            var value = adminUserRepository.findByUsername(authentication.getName())
+                    .map(admin -> Map.of(
+                            "username", admin.username(),
+                            "fullName", admin.fullName(),
+                            "role", "ROLE_ADMIN"))
+                    .orElseGet(() -> Map.of(
+                            "username", authentication.getName(),
+                            "fullName", authentication.getName(),
+                            "role", "ROLE_ADMIN"));
+            LOGGER.info("securityEvent=LOGIN_SUCCESS username={}", safeLog(authentication.getName()));
+            objectMapper.writeValue(response.getOutputStream(), value);
         };
     }
 
@@ -183,12 +197,8 @@ public class SecurityConfig {
 
     private LogoutSuccessHandler logoutSuccessHandler(ObjectMapper objectMapper) {
         return (request, response, authentication) -> {
-            if (authentication != null) {
-                LOGGER.info("securityEvent=LOGOUT username={}",
-                        safeLog(authentication.getName()));
-            } else {
-                LOGGER.info("securityEvent=LOGOUT username=unknown");
-            }
+            LOGGER.info("securityEvent=LOGOUT username={}",
+                    authentication == null ? "unknown" : safeLog(authentication.getName()));
             response.setHeader("Cache-Control", "no-store");
             response.setStatus(HttpStatus.OK.value());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
@@ -220,7 +230,6 @@ public class SecurityConfig {
     private void accessDenied(
             HttpServletRequest request,
             HttpServletResponse response,
-            AccessDeniedException exception,
             ObjectMapper objectMapper) throws IOException {
         LOGGER.warn("securityEvent=ACCESS_DENIED path={} thread={}",
                 safeLog(request.getRequestURI()),
@@ -235,13 +244,13 @@ public class SecurityConfig {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         writeJson(objectMapper, response, Map.of(
                 "error", "Forbidden",
-                "message", "Administrator authorization is required"));
+                "message", "The authenticated role is not permitted to access this resource"));
     }
 
     private boolean isBrowserPageRequest(HttpServletRequest request) {
         String accept = request.getHeader("Accept");
         String uri = request.getRequestURI();
-        return uri.startsWith("/login.html") == false
+        return !uri.startsWith("/login.html")
                 && (accept == null || accept.contains("text/html"))
                 && !uri.startsWith("/api/");
     }
@@ -259,11 +268,5 @@ public class SecurityConfig {
             HttpServletResponse response,
             Object value) throws IOException {
         objectMapper.writeValue(response.getOutputStream(), value);
-    }
-
-    private record AdminUserResponseValue(
-            String username,
-            String fullName,
-            String role) {
     }
 }
