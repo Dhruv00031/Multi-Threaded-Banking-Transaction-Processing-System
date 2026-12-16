@@ -77,7 +77,16 @@
     }
   });
 
+  let timer = null;
+  function syncTimer() {
+    if (timer) window.clearInterval(timer);
+    timer = document.hidden ? null : window.setInterval(refreshStats, 5000);
+  }
   refreshStats();
-  const timer = window.setInterval(refreshStats, 3000);
-  window.addEventListener("beforeunload", function () { window.clearInterval(timer); });
+  syncTimer();
+  document.addEventListener("visibilitychange", syncTimer);
+  window.addEventListener("pagehide", function () {
+    if (timer) window.clearInterval(timer);
+    timer = null;
+  });
 })();

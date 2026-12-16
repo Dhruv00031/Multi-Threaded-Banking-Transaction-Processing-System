@@ -3,61 +3,185 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Customer Banking - Banking Transaction Processing System</title>
+  <meta http-equiv="Cache-Control" content="no-store">
+  <title>Personal Banking - Banking Transaction Processing System</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body class="customer-portal">
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="/customer.html">
+      <a class="brand" href="/customer.html" aria-label="Banking customer portal home">
         <span class="brand-mark" aria-hidden="true">BT</span>
-        <span><span class="brand-title">Banking</span><span class="brand-subtitle">Customer portal</span></span>
+        <span><span class="brand-title">Banking</span><span class="brand-subtitle">Personal banking</span></span>
       </a>
-      <div class="authenticated-user">
-        <span id="customer-name" aria-live="polite">Loading profile...</span>
+      <div class="customer-header-tools">
+        <div class="connectivity" aria-live="polite">
+          <span class="status-dot online"></span><span id="connectivity-label">Secure session</span>
+        </div>
+        <span id="customer-name" class="customer-identity">Loading profile...</span>
+        <span class="role-indicator">Customer</span>
         <button id="logout" class="button secondary" type="button">Logout</button>
       </div>
     </div>
   </header>
+
+  <nav class="customer-nav" role="tablist" aria-label="Customer banking sections">
+    <button class="customer-nav-link active" id="tab-overview" type="button" role="tab"
+            aria-selected="true" aria-controls="section-overview" data-section="overview">Overview</button>
+    <button class="customer-nav-link" id="tab-accounts" type="button" role="tab"
+            aria-selected="false" aria-controls="section-accounts" data-section="accounts" tabindex="-1">My Accounts</button>
+    <button class="customer-nav-link" id="tab-transfer" type="button" role="tab"
+            aria-selected="false" aria-controls="section-transfer" data-section="transfer" tabindex="-1">Fund Transfer</button>
+    <button class="customer-nav-link" id="tab-history" type="button" role="tab"
+            aria-selected="false" aria-controls="section-history" data-section="history" tabindex="-1">Transaction History</button>
+    <button class="customer-nav-link" id="tab-profile" type="button" role="tab"
+            aria-selected="false" aria-controls="section-profile" data-section="profile" tabindex="-1">My Profile</button>
+  </nav>
+
   <main class="main">
-    <section class="page-heading">
-      <div><h1>Your accounts</h1><p>View your balances and recent activity.</p></div>
-    </section>
     <div id="portal-alert" class="alert" role="alert" aria-live="polite"></div>
-    <section class="panel">
-      <h2>Linked bank accounts</h2>
-      <div id="accounts" class="grid grid-3" aria-live="polite">Loading accounts...</div>
-    </section>
-    <section class="panel">
-      <h2>Recent transactions</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Transaction</th><th>Type</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
-          <tbody id="transactions"><tr><td colspan="5">Loading transactions...</td></tr></tbody>
-        </table>
+    <section id="section-overview" class="customer-section" role="tabpanel" aria-labelledby="tab-overview">
+      <div class="page-heading">
+        <h1 id="greeting">Welcome</h1>
+        <p>Your accounts and recent banking activity.</p>
+      </div>
+      <div class="grid grid-2 customer-summary">
+        <article class="panel metric-card">
+          <div class="metric-label">Total balance across your accounts</div>
+          <div class="metric-value" id="total-balance" aria-live="polite">Loading...</div>
+        </article>
+        <article class="panel metric-card">
+          <div class="metric-label">Linked accounts</div>
+          <div class="metric-value" id="account-count" aria-live="polite">Loading...</div>
+        </article>
+      </div>
+      <div class="customer-overview-grid">
+        <section class="panel customer-panel">
+          <div class="panel-heading-row">
+            <div><h2>Your accounts</h2><p class="small-text">Accounts linked to your customer profile</p></div>
+            <button class="button secondary customer-section-action" type="button" data-open-section="accounts">View accounts</button>
+          </div>
+          <div id="overview-accounts" class="grid grid-2 account-card-grid" aria-live="polite">
+            <p class="small-text">Loading your accounts...</p>
+          </div>
+        </section>
+        <section class="panel customer-panel">
+          <div class="panel-heading-row">
+            <div><h2>Recent activity</h2><p class="small-text">Latest transactions on your accounts</p></div>
+            <button class="button secondary customer-section-action" type="button" data-open-section="history">View history</button>
+          </div>
+          <div id="recent-transactions" class="activity-list" aria-live="polite">
+            <p class="small-text">Loading transaction activity...</p>
+          </div>
+        </section>
+      </div>
+      <div class="customer-quick-actions">
+        <button class="button primary customer-section-action" type="button" data-open-section="transfer">Make a transfer</button>
+        <button class="button secondary customer-section-action" type="button" data-open-section="history">Review transactions</button>
       </div>
     </section>
-    <section class="panel form-panel">
-      <h2>Transfer funds</h2>
-      <p>Transfers can only be made from one of your active accounts.</p>
-      <form id="transfer-form">
-        <div class="field">
-          <label for="source-account">From your account</label>
-          <select id="source-account" required></select>
+
+    <section id="section-accounts" class="customer-section" role="tabpanel"
+             aria-labelledby="tab-accounts" hidden>
+      <div class="page-heading"><h1>My Accounts</h1><p>Balances and status for your linked accounts.</p></div>
+      <div id="all-accounts" class="grid grid-3 account-card-grid" aria-live="polite">
+        <p class="small-text">Loading your accounts...</p>
+      </div>
+    </section>
+
+    <section id="section-transfer" class="customer-section" role="tabpanel"
+             aria-labelledby="tab-transfer" hidden>
+      <div class="page-heading"><h1>Fund Transfer</h1><p>Transfer funds from one of your active accounts.</p></div>
+      <section class="panel customer-panel transfer-panel">
+        <form id="transfer-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="source-account">From your account</label>
+              <select id="source-account" required aria-describedby="source-balance"></select>
+              <span id="source-balance" class="field-hint">Choose an active account.</span>
+            </div>
+            <div class="field">
+              <label for="destination-account">Destination account ID</label>
+              <input id="destination-account" maxlength="36" required autocomplete="off">
+              <span class="field-error" id="destination-error"></span>
+            </div>
+            <div class="field">
+              <label for="transfer-amount">Amount (INR)</label>
+              <input id="transfer-amount" type="text" inputmode="decimal" maxlength="20"
+                     autocomplete="off" required aria-describedby="amount-error">
+              <span class="field-error" id="amount-error"></span>
+            </div>
+            <div class="field">
+              <label for="transaction-reference">Transaction reference</label>
+              <input id="transaction-reference" readonly aria-describedby="reference-hint">
+              <span id="reference-hint" class="field-hint">Keep this reference if you need to check the outcome.</span>
+            </div>
+            <div class="field field-full">
+              <label for="transfer-description">Description (optional)</label>
+              <textarea id="transfer-description" maxlength="255"></textarea>
+              <span class="field-error" id="description-error"></span>
+            </div>
+          </div>
+          <div class="selected-account-balance">
+            <span>Available balance</span><strong id="selected-balance">Not available</strong>
+          </div>
+          <div class="actions">
+            <button id="transfer-review-button" class="button primary" type="submit">Review transfer</button>
+          </div>
+        </form>
+        <section id="transfer-review" class="review-box" aria-labelledby="transfer-review-title" hidden>
+          <h2 id="transfer-review-title">Confirm this transfer</h2>
+          <p>Check the destination, amount and reference before submitting. The destination account owner's details are not shown.</p>
+          <div id="transfer-review-lines"></div>
+          <div class="actions">
+            <button id="transfer-confirm" class="button primary" type="button">Confirm and submit</button>
+            <button id="transfer-cancel" class="button secondary" type="button">Cancel</button>
+          </div>
+        </section>
+        <section id="transfer-result" class="transfer-result" aria-live="polite" hidden>
+          <h2 id="transfer-result-title"></h2>
+          <div id="transfer-result-lines"></div>
+        </section>
+      </section>
+    </section>
+
+    <section id="section-history" class="customer-section" role="tabpanel"
+             aria-labelledby="tab-history" hidden>
+      <div class="page-heading">
+        <div class="panel-heading-row">
+          <div><h1>Transaction History</h1><p>Transactions involving your accounts.</p></div>
+          <button id="history-refresh" class="button secondary" type="button">Refresh</button>
         </div>
-        <div class="field">
-          <label for="destination-account">Destination account</label>
-          <input id="destination-account" maxlength="36" required>
+      </div>
+      <section class="panel customer-panel">
+        <div id="history-status" class="small-text" aria-live="polite">Loading transactions...</div>
+        <div class="table-wrap customer-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Reference</th><th>Type</th><th>Amount</th><th>Status</th><th>Date and time</th></tr></thead>
+            <tbody id="history-rows"><tr><td colspan="5">Loading...</td></tr></tbody>
+          </table>
         </div>
-        <div class="field">
-          <label for="transfer-amount">Amount</label>
-          <input id="transfer-amount" type="number" min="0.01" step="0.01" required>
+        <div class="pagination-controls">
+          <button id="history-previous" class="button secondary" type="button">Previous</button>
+          <span id="history-page" class="small-text" aria-live="polite">Page 1</span>
+          <button id="history-next" class="button secondary" type="button">Next</button>
         </div>
-        <button id="transfer-submit" class="button primary" type="submit">Submit transfer</button>
-      </form>
+      </section>
+    </section>
+
+    <section id="section-profile" class="customer-section" role="tabpanel"
+             aria-labelledby="tab-profile" hidden>
+      <div class="page-heading"><h1>My Profile</h1><p>Personal information linked to your customer account.</p></div>
+      <section class="panel customer-panel">
+        <dl id="profile-details" class="profile-details">
+          <div><dt>Customer name</dt><dd>Loading...</dd></div>
+        </dl>
+      </section>
     </section>
   </main>
+  <footer class="footer">Banking Transaction Processing System | Personal banking portal</footer>
   <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
   <script src="/js/customer.js"></script>
 </body>
 </html>

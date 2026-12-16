@@ -66,12 +66,13 @@
   function syncTimer() {
     if (timer) window.clearInterval(timer);
     timer = null;
-    if (autoCheck.checked) timer = window.setInterval(refresh, 3000);
+    if (autoCheck.checked && !document.hidden) timer = window.setInterval(refresh, 3000);
   }
 
   refreshButton.addEventListener("click", refresh);
   autoCheck.addEventListener("change", syncTimer);
-  window.addEventListener("beforeunload", function () { if (timer) window.clearInterval(timer); });
+  document.addEventListener("visibilitychange", syncTimer);
+  window.addEventListener("pagehide", function () { if (timer) window.clearInterval(timer); timer = null; });
   refresh();
   syncTimer();
 })();

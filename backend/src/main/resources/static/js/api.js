@@ -15,7 +15,7 @@
     return csrfToken;
   }
 
-  async function request(path, options) {
+  async function request(path, options, preserveBalanceDecimals) {
     const settings = Object.assign({
       method: "GET",
       headers: { "Accept": "application/json" },
@@ -42,7 +42,12 @@
     let data = null;
     const text = await response.text();
     if (text) {
-      try { data = JSON.parse(text); }
+      try {
+        const json = preserveBalanceDecimals
+          ? text.replace(/("(?:balance|amount)"\s*:\s*)(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g, "$1\"$2\"")
+          : text;
+        data = JSON.parse(json);
+      }
       catch (error) { data = null; }
     }
 
@@ -102,14 +107,14 @@
       return request("/api/customer/profile");
     },
     getCustomerAccounts: function () {
-      return request("/api/customer/accounts");
+      return request("/api/customer/accounts", null, true);
     },
     getCustomerTransactions: function (page, size) {
       return request("/api/customer/transactions?page=" + encodeURIComponent(page || 0)
-        + "&size=" + encodeURIComponent(size || 20));
+        + "&size=" + encodeURIComponent(size || 20), null, true);
     },
     customerTransfer: function (body) {
-      return request("/api/customer/transfers", { method: "POST", body: JSON.stringify(body) });
+      return request("/api/customer/transfers", { method: "POST", body: JSON.stringify(body) }, true);
     }
   };
 })();

@@ -81,6 +81,7 @@
   }
 
   function initLayout() {
+    if (!document.body.classList.contains("customer-portal")) preventSensitivePageCaching();
     const page = document.body.dataset.page;
     document.querySelectorAll(".nav-link").forEach(function (link) {
       if (link.dataset.page === page) link.classList.add("active");
@@ -89,16 +90,43 @@
     const toggle = document.querySelector(".nav-toggle");
     const shell = document.querySelector(".nav-shell");
     if (toggle && shell) {
+      if (!shell.id) shell.id = "primary-navigation";
+      toggle.setAttribute("aria-controls", shell.id);
       toggle.addEventListener("click", function () {
         shell.classList.toggle("open");
         toggle.setAttribute("aria-expanded", String(shell.classList.contains("open")));
+        toggle.textContent = shell.classList.contains("open") ? "Close menu" : "Menu";
       });
     }
     initializeAuthenticatedUser();
   }
 
+  function preventSensitivePageCaching() {
+    let policy = document.querySelector('meta[http-equiv="Cache-Control"]');
+    if (!policy) {
+      policy = document.createElement("meta");
+      policy.httpEquiv = "Cache-Control";
+      policy.content = "no-store";
+      document.head.appendChild(policy);
+    }
+    window.addEventListener("pagehide", function (event) {
+      if (!event.persisted) return;
+      const main = document.querySelector(".main");
+      if (main) {
+        const notice = document.createElement("p");
+        notice.className = "small-text";
+        notice.textContent = "Secure page content cleared.";
+        main.replaceChildren(notice);
+      }
+    });
+    window.addEventListener("pageshow", function (event) {
+      if (event.persisted) window.location.reload();
+    });
+  }
+
   async function initializeAuthenticatedUser() {
-    if (window.location.pathname === "/login.html") return;
+    if (window.location.pathname === "/login.html"
+        || document.body.classList.contains("customer-portal")) return;
     try {
       const user = await window.BankingApi.getAuthenticatedUser();
       const topbar = document.querySelector(".topbar-inner");
@@ -109,7 +137,13 @@
           sessionBox.className = "authenticated-user";
           topbar.appendChild(sessionBox);
         }
-        sessionBox.textContent = "Signed in: " + user.fullName;
+        sessionBox.replaceChildren();
+        const identity = document.createElement("span");
+        identity.textContent = user.fullName;
+        const role = document.createElement("span");
+        role.className = "role-indicator";
+        role.textContent = user.role === "ROLE_ADMIN" ? "Administrator" : "Customer";
+        sessionBox.append(identity, role);
         const logoutButton = document.createElement("button");
         logoutButton.type = "button";
         logoutButton.className = "button secondary";
