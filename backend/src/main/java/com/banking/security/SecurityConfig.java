@@ -115,6 +115,14 @@ public class SecurityConfig {
                     .requestMatchers("/customer.html", "/api/customer/**")
                     .hasRole("CUSTOMER")
                     .requestMatchers(
+                            "/reports.html",
+                            "/performance.html",
+                            "/audit.html",
+                            "/api/reports/**",
+                            "/api/admin/**",
+                            "/api/transactions/executor/stats")
+                    .hasRole("ADMIN")
+                    .requestMatchers(
                             "/",
                             "/index.html",
                             "/accounts.html",

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Performance Analytics - Banking Operations</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="admin-page" data-page="performance">
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="/"><span class="brand-mark">BT</span><span><span class="brand-title">Banking Transaction Processing System</span><span class="brand-subtitle">Administrator Portal</span></span></a>
+    <div class="connectivity"><span class="status-dot"></span><span class="connectivity-label">Checking backend...</span></div>
+  </div></header>
+  <nav class="nav-shell" aria-label="Primary navigation"><button class="button secondary nav-toggle" type="button" aria-expanded="false">Menu</button><div class="nav-inner">
+    <a class="nav-link" data-page="dashboard" href="/">Dashboard</a><a class="nav-link" data-page="accounts" href="/accounts.html">Accounts</a><a class="nav-link" data-page="customers" href="/customers.html">Customers</a><a class="nav-link" data-page="deposit" href="/deposit.html">Deposit</a><a class="nav-link" data-page="withdrawal" href="/withdrawal.html">Withdrawal</a><a class="nav-link" data-page="transfer" href="/transfer.html">Fund Transfer</a><a class="nav-link" data-page="transactions" href="/transactions.html">Transaction Enquiry</a><a class="nav-link" data-page="monitor" href="/monitor.html">System Monitor</a>
+  </div></nav>
+  <main class="main">
+    <div class="page-heading"><h1>Historical Performance Analytics</h1><p>Verified local benchmark evidence — these are not live TPS measurements</p></div>
+    <p class="event-separation">This dashboard reads packaged, verified evidence. It does not execute benchmarks or query current transaction throughput. Hikari and InnoDB values are historical observations from the benchmark runs.</p>
+    <div id="performance-alert" class="alert" role="status"></div>
+    <div id="performance-loading" class="loading">Loading verified benchmark evidence...</div>
+    <section id="performance-content" hidden>
+      <div id="benchmark-cards" class="analytics-card-grid"></div>
+      <section class="panel"><div class="panel-header"><h2>Official comparable worker configurations</h2></div><div class="panel-body">
+        <p id="benchmark-source" class="analytics-note"></p>
+        <p id="benchmark-basis" class="analytics-note"></p>
+        <div class="table-wrap"><table class="data-table"><thead><tr>
+          <th>Run started</th><th>Workers</th><th>Successful</th><th>Elapsed (s)</th><th>Successful TPS</th><th>Avg latency (ms)</th><th>P50 (ms)</th><th>P95 (ms)</th><th>P99 (ms)</th><th>Speedup</th><th>Efficiency</th><th>Peak DB waiters</th><th>Row-lock waits</th><th>Row-lock wait ms</th>
+        </tr></thead><tbody id="benchmark-table"></tbody></table></div>
+      </div></section>
+      <section class="analytics-grid">
+        <article class="panel"><div class="panel-header"><h2>Successful throughput by worker count</h2></div><div id="chart-throughput" class="panel-body analytics-chart"></div></article>
+        <article class="panel"><div class="panel-header"><h2>Measured execution time by worker count</h2></div><div id="chart-elapsed" class="panel-body analytics-chart"></div></article>
+        <article class="panel"><div class="panel-header"><h2>Average and percentile end-to-end latency</h2></div><div id="chart-latency" class="panel-body analytics-chart"></div></article>
+        <article class="panel"><div class="panel-header"><h2>Speedup relative to one worker</h2></div><div id="chart-speedup" class="panel-body analytics-chart"></div></article>
+        <article class="panel"><div class="panel-header"><h2>Parallel efficiency</h2></div><div id="chart-efficiency" class="panel-body analytics-chart"></div></article>
+        <article class="panel"><div class="panel-header"><h2>Peak threads awaiting Hikari connections</h2></div><div id="chart-connection-waiters" class="panel-body analytics-chart"></div></article>
+        <article class="panel"><div class="panel-header"><h2>Additional database-wide InnoDB row-lock waits</h2></div><div id="chart-row-lock-waits" class="panel-body analytics-chart"></div></article>
+        <article class="panel"><div class="panel-header"><h2>Additional database-wide row-lock wait time</h2></div><div id="chart-row-lock-time" class="panel-body analytics-chart"></div></article>
+      </section>
+      <section class="panel"><div class="panel-header"><h2>Interpretation and limitations</h2></div><div class="panel-body">
+        <div id="benchmark-interpretation"></div>
+        <ul>
+          <li>Each worker configuration was measured once; this comparison does not provide repeatability intervals.</li>
+          <li>InnoDB lock counters are database-wide and may include unrelated database activity. Deadlock counters were unavailable.</li>
+          <li>CPU scheduling and disk I/O were not independently measured.</li>
+          <li>These local historical measurements do not establish production capacity or service-level guarantees.</li>
+          <li>The benchmark runs predate the later customer authentication and account-ownership enforcement changes.</li>
+        </ul>
+      </div></section>
+    </section>
+  </main>
+  <footer class="footer">Banking Transaction Processing System | Historical benchmark evidence</footer>
+  <script src="/js/api.js"></script><script src="/js/common.js"></script><script src="/js/charts.js"></script><script src="/js/performance.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Financial Reports - Banking Operations</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="admin-page" data-page="reports">
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="/"><span class="brand-mark">BT</span><span><span class="brand-title">Banking Transaction Processing System</span><span class="brand-subtitle">Administrator Portal</span></span></a>
+    <div class="connectivity"><span class="status-dot"></span><span class="connectivity-label">Checking backend...</span></div>
+  </div></header>
+  <nav class="nav-shell" aria-label="Primary navigation"><button class="button secondary nav-toggle" type="button" aria-expanded="false">Menu</button><div class="nav-inner">
+    <a class="nav-link" data-page="dashboard" href="/">Dashboard</a><a class="nav-link" data-page="accounts" href="/accounts.html">Accounts</a><a class="nav-link" data-page="customers" href="/customers.html">Customers</a><a class="nav-link" data-page="deposit" href="/deposit.html">Deposit</a><a class="nav-link" data-page="withdrawal" href="/withdrawal.html">Withdrawal</a><a class="nav-link" data-page="transfer" href="/transfer.html">Fund Transfer</a><a class="nav-link" data-page="transactions" href="/transactions.html">Transaction Enquiry</a><a class="nav-link" data-page="monitor" href="/monitor.html">System Monitor</a>
+  </div></nav>
+  <main class="main">
+    <div class="page-heading"><h1>Financial Reports</h1><p>Read-only summaries based on persisted banking transaction data</p></div>
+    <section class="panel report-section" aria-labelledby="top-title"><div class="panel-header"><h2 id="top-title">Top 10 accounts by transaction volume</h2></div><div class="panel-body">
+      <p class="analytics-note">Successful transaction participation by account. A transfer contributes activity to both participating accounts, so these account totals are not unique system-wide transaction counts.</p>
+      <div id="top-alert" class="alert" role="status"></div><div id="top-loading" class="loading">Loading top accounts...</div>
+      <div id="top-chart" class="analytics-chart" aria-label="Top accounts transaction counts"></div><div id="top-table" class="table-wrap"></div>
+      <div class="actions"><button id="top-refresh" class="button secondary" type="button">Refresh report</button></div>
+    </div></section>
+    <section class="panel report-section" aria-labelledby="failure-title"><div class="panel-header"><h2 id="failure-title">Persisted financial transaction failures</h2></div><div class="panel-body">
+      <p class="analytics-note">This report reads failed_transactions joined to transactions with FAILED or REJECTED status. It does not include duplicate attempts, request-validation failures, executor rejections, or uncertain outcomes unless they produced a persisted failed transaction record.</p>
+      <div id="failure-alert" class="alert" role="status"></div><div id="failure-loading" class="loading">Loading failure reasons...</div>
+      <div id="failure-chart" class="analytics-chart" aria-label="Persisted failures grouped by reason"></div><div id="failure-table" class="table-wrap"></div>
+      <div class="actions"><button id="failure-refresh" class="button secondary" type="button">Refresh report</button></div>
+    </div></section>
+    <section class="panel report-section" aria-labelledby="daily-title"><div class="panel-header"><h2 id="daily-title">Daily successful transaction amounts</h2></div><div class="panel-body">
+      <form id="daily-form" class="filter-grid">
+        <div class="field"><label for="daily-from">From date</label><input id="daily-from" type="date"></div>
+        <div class="field"><label for="daily-to">To date</label><input id="daily-to" type="date"></div>
+        <div class="actions"><button class="button" type="submit">Apply dates</button><button id="daily-refresh" class="button secondary" type="button">Refresh</button></div>
+      </form>
+      <p class="analytics-note">The selected end date is inclusive. Amounts are grouped by transaction type; transfers are reported as transaction amounts and are not net balance growth.</p>
+      <div id="daily-alert" class="alert" role="status"></div><div id="daily-loading" class="loading">Loading daily amounts...</div>
+      <div id="daily-chart" class="analytics-chart" aria-label="Daily amounts grouped by transaction type"></div><div id="daily-table" class="table-wrap"></div>
+    </div></section>
+    <section class="panel report-section" aria-labelledby="volume-title"><div class="panel-header"><h2 id="volume-title">Accounts exceeding a transaction threshold</h2></div><div class="panel-body">
+      <form id="volume-form" class="filter-grid">
+        <div class="field"><label for="volume-threshold">Minimum transactions (exclusive)</label><input id="volume-threshold" type="number" min="0" step="1" value="100" required></div>
+        <div class="actions"><button class="button" type="submit">Apply threshold</button><button id="volume-refresh" class="button secondary" type="button">Refresh</button></div>
+      </form>
+      <p class="analytics-note">The SQL report returns accounts with a successful activity count greater than the threshold. Results are database-paginated (20 per page).</p>
+      <div id="volume-alert" class="alert" role="status"></div><div id="volume-loading" class="loading">Loading high-volume accounts...</div>
+      <div id="volume-table" class="table-wrap"></div><div class="report-pagination"><span id="volume-page-info" class="small-text"></span><div class="actions"><button id="volume-previous" class="button secondary" type="button">Previous</button><button id="volume-next" class="button secondary" type="button">Next</button></div></div>
+    </div></section>
+    <section class="panel report-section" aria-labelledby="history-title"><div class="panel-header"><h2 id="history-title">Customer transaction history</h2></div><div class="panel-body">
+      <form id="history-form" class="filter-grid">
+        <div class="field"><label for="history-customer">Customer ID</label><input id="history-customer" maxlength="36" autocomplete="off" required></div>
+        <div class="field"><label for="history-type">Transaction type</label><select id="history-type"><option value="">All types</option><option>DEPOSIT</option><option>WITHDRAWAL</option><option>TRANSFER</option></select></div>
+        <div class="field"><label for="history-status">Status</label><select id="history-status"><option value="">All statuses</option><option>SUCCESS</option><option>FAILED</option><option>REJECTED</option><option>PENDING</option></select></div>
+        <div class="field"><label for="history-from">From date</label><input id="history-from" type="date"></div>
+        <div class="field"><label for="history-to">To date</label><input id="history-to" type="date"></div>
+        <div class="actions"><button class="button" type="submit">Search history</button><button id="history-refresh" class="button secondary" type="button">Refresh</button></div>
+      </form>
+      <p class="analytics-note">History is searched and paginated by the backend. Source and destination account identifiers are shown when present; no unsupported counterparty inference is made.</p>
+      <div id="history-alert" class="alert" role="status"></div><div id="history-loading" class="loading">Loading customer history...</div>
+      <div id="history-table" class="table-wrap"></div><div class="report-pagination"><span id="history-page-info" class="small-text"></span><div class="actions"><button id="history-previous" class="button secondary" type="button">Previous</button><button id="history-next" class="button secondary" type="button">Next</button></div></div>
+    </div></section>
+  </main>
+  <footer class="footer">Banking Transaction Processing System | Administrator reporting</footer>
+  <script src="/js/api.js"></script><script src="/js/common.js"></script><script src="/js/charts.js"></script><script src="/js/reports.js"></script>
+</body>
+</html>

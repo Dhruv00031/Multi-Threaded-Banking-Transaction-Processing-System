@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audit and Attempts - Banking Operations</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="admin-page" data-page="audit">
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="/"><span class="brand-mark">BT</span><span><span class="brand-title">Banking Transaction Processing System</span><span class="brand-subtitle">Administrator Portal</span></span></a>
+    <div class="connectivity"><span class="status-dot"></span><span class="connectivity-label">Checking backend...</span></div>
+  </div></header>
+  <nav class="nav-shell" aria-label="Primary navigation"><button class="button secondary nav-toggle" type="button" aria-expanded="false">Menu</button><div class="nav-inner">
+    <a class="nav-link" data-page="dashboard" href="/">Dashboard</a><a class="nav-link" data-page="accounts" href="/accounts.html">Accounts</a><a class="nav-link" data-page="customers" href="/customers.html">Customers</a><a class="nav-link" data-page="deposit" href="/deposit.html">Deposit</a><a class="nav-link" data-page="withdrawal" href="/withdrawal.html">Withdrawal</a><a class="nav-link" data-page="transfer" href="/transfer.html">Fund Transfer</a><a class="nav-link" data-page="transactions" href="/transactions.html">Transaction Enquiry</a><a class="nav-link" data-page="monitor" href="/monitor.html">System Monitor</a>
+  </div></nav>
+  <main class="main">
+    <div class="page-heading"><h1>Audit and Transaction Attempts</h1><p>Read-only operational traceability for administrators</p></div>
+    <div class="event-separation"><strong>These are separate data sources.</strong> Audit events describe persisted transaction processing. Attempts include accepted, rejected, duplicate, validation-rejected, failed, and uncertain requests; an attempt is not necessarily a committed financial transaction. Failure reasons are generalized and raw exception details are not exposed.</div>
+    <section class="panel report-section" aria-labelledby="audit-title"><div class="panel-header"><h2 id="audit-title">Transaction audit records</h2></div><div class="panel-body">
+      <form id="audit-form" class="filter-grid">
+        <div class="field"><label for="audit-transaction">Transaction reference</label><input id="audit-transaction" maxlength="64" autocomplete="off"></div>
+        <div class="field"><label for="audit-event">Event type</label><input id="audit-event" maxlength="40" autocomplete="off"></div>
+        <div class="actions"><button class="button" type="submit">Search audit</button><button id="audit-refresh" class="button secondary" type="button">Refresh</button></div>
+      </form>
+      <div id="audit-alert" class="alert" role="status"></div><div id="audit-loading" class="loading">Loading audit records...</div>
+      <div id="audit-table" class="table-wrap"></div>
+      <div class="report-pagination"><span id="audit-page-info" class="small-text"></span><div class="actions"><button id="audit-previous" class="button secondary" type="button">Previous</button><button id="audit-next" class="button secondary" type="button">Next</button></div></div>
+      <p class="analytics-note">Audit detail text is intentionally omitted; only event metadata, worker name, duration, and timestamp are returned.</p>
+    </div></section>
+    <section class="panel report-section" aria-labelledby="attempt-title"><div class="panel-header"><h2 id="attempt-title">Transaction attempts</h2></div><div class="panel-body">
+      <form id="attempt-form" class="filter-grid">
+        <div class="field"><label for="attempt-transaction">Transaction reference</label><input id="attempt-transaction" maxlength="64" autocomplete="off"></div>
+        <div class="field"><label for="attempt-operation">Operation</label><select id="attempt-operation"><option value="">All operations</option><option>DEPOSIT</option><option>WITHDRAWAL</option><option>TRANSFER</option><option>UNKNOWN</option></select></div>
+        <div class="field"><label for="attempt-outcome">Outcome</label><select id="attempt-outcome"><option value="">All outcomes</option><option>SUCCESS</option><option>REJECTED</option><option>DUPLICATE</option><option>REQUEST_REJECTED</option><option>FAILED</option><option>UNCERTAIN</option></select></div>
+        <div class="actions"><button class="button" type="submit">Filter attempts</button><button id="attempt-refresh" class="button secondary" type="button">Refresh</button></div>
+      </form>
+      <div id="attempt-alert" class="alert" role="status"></div><div id="attempt-loading" class="loading">Loading transaction attempts...</div>
+      <div id="attempt-table" class="table-wrap"></div>
+      <div class="report-pagination"><span id="attempt-page-info" class="small-text"></span><div class="actions"><button id="attempt-previous" class="button secondary" type="button">Previous</button><button id="attempt-next" class="button secondary" type="button">Next</button></div></div>
+      <p class="analytics-note">Each response is limited to 20 rows, ordered by timestamp and identifier. Query filters are parameterized by the backend.</p>
+    </div></section>
+  </main>
+  <footer class="footer">Banking Transaction Processing System | Audit and attempt records</footer>
+  <script src="/js/api.js"></script><script src="/js/common.js"></script><script src="/js/audit.js"></script>
+</body>
+</html>

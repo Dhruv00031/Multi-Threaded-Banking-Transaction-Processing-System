@@ -902,7 +902,9 @@ tool, frontend framework, or separate development server is required.
 
 ```text
 backend/src/main/resources/static/
+  login.html
   index.html
+  customer.html
   accounts.html
   customers.html
   deposit.html
@@ -910,11 +912,18 @@ backend/src/main/resources/static/
   transfer.html
   transactions.html
   monitor.html
+  reports.html
+  performance.html
+  audit.html
   css/styles.css
+  css/login.css
   js/
     api.js
+    charts.js
     common.js
     validation.js
+    login.js
+    customer.js
     dashboard.js
     accounts.js
     customers.js
@@ -923,12 +932,17 @@ backend/src/main/resources/static/
     transfer.js
     transactions.js
     monitor.js
+    reports.js
+    performance.js
+    audit.js
 ```
 
 ### Frontend pages
 
 | Page | Purpose |
 | --- | --- |
+| Common Login | Customer login selected by default; separate Admin Login option and role-verified redirect |
+| Customer Portal | Customer-owned overview, balances, linked accounts, paginated history, profile, and confirmed transfers |
 | Dashboard | Quick account lookup, service shortcuts, and live executor summary |
 | Accounts | Account ID lookup and actual account fields |
 | Customers | Customer ID lookup and actual customer fields |
@@ -937,10 +951,19 @@ backend/src/main/resources/static/
 | Fund Transfer | Both-account lookup, same-account and amount validation, review, and receipt |
 | Transaction Enquiry | Lookup of one transaction by its stored transaction ID |
 | System Monitor | Live executor fields, utilization bars, manual refresh, and optional polling |
+| Financial Reports | Five SQL-backed reports with supported date, threshold, and customer-history filters |
+| Performance Analytics | Historical verified benchmark comparison; not live throughput |
+| Audit and Attempts | Separate paginated audit and attempt records with safe response fields |
 
 JavaScript uses relative same-origin Fetch API URLs. `api.js` centralizes
-JSON requests, HTTP status handling, and network errors. `common.js` provides
-shared formatting, status indicators, connectivity checks, and layout behavior.
+JSON requests, CSRF headers, HTTP status handling, and network errors.
+`common.js` provides shared formatting, status indicators, administrator
+identity/logout, connectivity checks, active navigation, and sensitive-page
+cache handling. The customer portal uses only `/api/customer/profile`,
+`/api/customer/accounts`, `/api/customer/transactions`, and
+`/api/customer/transfers`; its account list is returned already restricted by
+the authenticated backend identity. The customer site does not fetch global
+accounts and filter them in the browser.
 `validation.js` provides required, length, decimal-precision, and positive
 amount checks in addition to the backend validation. Money-modifying pages
 generate unique transaction IDs, require a review step, disable submission
@@ -951,17 +974,28 @@ the transaction ID and instructs the operator to check that ID before retrying.
 It does not claim that the transaction failed or was rolled back solely because
 the browser connection was lost.
 
-The transaction enquiry page only exposes transaction records through the
-existing `GET /api/transactions/{transactionId}` endpoint. The backend now
-provides a paginated customer transaction-history report, but the frontend
-does not yet display it. Audit-log listing, failed-transaction listing, and
-historical benchmark-result endpoints remain unimplemented.
+The administrator transaction enquiry uses the existing
+`GET /api/transactions/{transactionId}` endpoint. Customer transaction history
+uses the customer-specific paginated API and displays only its safe response
+fields; it does not infer counterparty details. The reports portal calls the
+five read-only `/api/reports/**` endpoints and preserves their server-side SQL
+filters and pagination. Failure-reason reporting counts persisted failed or
+rejected financial transaction records; the Audit and Attempts page keeps
+attempt outcomes separate and does not present them as committed transactions.
 
-Future reporting UI work can consume the five read-only report APIs described
-above. Additional transaction-attempt history, transaction-audit, failed-
-transaction, and historical benchmark-result APIs should be read-only and
-paginated. No unrestricted attempt search or workload-generation endpoint is
-needed.
+The performance dashboard packages a sanitized derivative of
+`docs/performance/benchmark-results.json` at
+`backend/src/main/resources/benchmark/benchmark-results.json`. Refresh this
+allowlisted snapshot with
+`.\scripts\Prepare-PerformanceDashboardSnapshot.ps1`; the script has fixed
+source/output paths and never changes the original measurement files. The
+admin-only `GET /api/admin/performance/benchmarks` endpoint returns a further
+allowlisted projection of comparable, passed, balance-reconciled measurements;
+it does not expose arbitrary filesystem access or trigger a benchmark. Missing,
+malformed, or incompatible evidence produces an explicit service-unavailable
+response, not placeholder metrics. See
+[`docs/admin-analytics.md`](./docs/admin-analytics.md) and the
+[benchmark guide](./docs/performance/benchmark-guide.md).
 
 ### Frontend verification
 
@@ -988,15 +1022,17 @@ can be stopped with `Ctrl+C`.
   queued work, so this is not a durable job-processing system.
 - Opt-in MySQL tests exercise the listed concurrency cases, but do not cover
   every interleaving, database failure mode, or production workload.
-- The five assignment reports and their read-only APIs are implemented;
-  persistent audit/failure listing APIs, historical benchmark-result APIs,
-  and historical benchmark-result visualization remain future work. An opt-in
-  50,000-operation mixed-workload harness is implemented, and run
+- The five assignment reports and read-only APIs, bounded admin audit and
+  attempt listings, and historical benchmark visualization are implemented.
+  The opt-in 50,000-operation mixed-workload harness is implemented, and run
   `97272b2723cb` has verified large-dataset SQL-plan evidence. The four
   official 50,000-operation worker comparisons are complete, with 10 workers
   achieving the highest observed local throughput.
 - Performance measurements depend on the local JVM, database, hardware,
   configuration, and data. They are not production capacity guarantees.
-- Authentication/authorization, frontend display of paginated transaction
-  history/reports, audit-log listing, failed-transaction listing, and
-  production deployment configuration are not implemented in this phase.
+- The benchmark configurations were each measured once. InnoDB lock counters
+  are database-wide; CPU scheduling and disk I/O were not independently
+  measured. The historical benchmark predates customer authentication and
+  ownership enforcement and is not a production-capacity guarantee.
+- Production deployment configuration and repeated benchmark confidence
+  intervals are not implemented.

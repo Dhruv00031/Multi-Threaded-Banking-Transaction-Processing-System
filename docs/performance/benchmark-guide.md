@@ -218,6 +218,29 @@ See [final-large-scale-results.md](./final-large-scale-results.md) for the
 complete latency, speedup, parallel-efficiency, database-bottleneck,
 integrity, and limitation interpretation.
 
+## Administrator performance visualization
+
+The administrator portal displays the official comparable runs from the
+read-only `GET /api/admin/performance/benchmarks` endpoint at
+`/performance.html`. The tracked
+`backend/src/main/resources/benchmark/benchmark-results.json` file is a
+sanitized derivative of the authoritative
+`docs/performance/benchmark-results.json`. Refresh it with
+`.\scripts\Prepare-PerformanceDashboardSnapshot.ps1` from the repository root.
+The preparation script uses fixed paths, keeps only allowlisted performance
+fields, validates that comparable passed and reconciled runs exist, and never
+modifies the original evidence. Maven packages the sanitized file as a
+classpath resource. The endpoint returns only the fields needed for charts and
+the comparison table, and selects runs with matching operation counts and
+workload fingerprints that passed balance reconciliation. Warm-up operations
+and earlier 100- and 1,000-operation verification runs are excluded from the
+official comparison.
+
+If the evidence is absent, malformed, or has no compatible completed runs, the
+endpoint returns HTTP 503 and the page reports that evidence is unavailable;
+it never substitutes example or fallback metrics. The dashboard is historical
+only. Live executor state remains separate on `/monitor.html`.
+
 These four runs are separate from the earlier 100/500/1,000-operation
 historical measurements. Each 50,000-operation configuration was measured
 once; Hikari and InnoDB observations are local and database-wide as

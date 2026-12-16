@@ -1,0 +1,200 @@
+[
+  {
+    "runId": "1a991d75bbde",
+    "status": "PASSED",
+    "startedAt": "2026-12-13T16:57:48.187794Z",
+    "workerCount": 1,
+    "operationCount": 100,
+    "workloadFingerprint": "0b1d9cc747664359fe6f791e9d43355d19e26247bfd6c5772269bc568fd88d80",
+    "measuredElapsedMilliseconds": 2732,
+    "committedSuccesses": 100,
+    "successfulTransactionsPerSecond": 36.59259958584496,
+    "balanceReconciled": true,
+    "expectedSystemBalance": 100007766.1,
+    "actualSystemBalance": 100007766.1,
+    "accountBalanceMismatchCount": 0,
+    "negativeBalanceCount": 0,
+    "endToEndLatency": {
+      "averageMilliseconds": 849.10468,
+      "p50Milliseconds": 987.2517,
+      "p95Milliseconds": 1236.8176,
+      "p99Milliseconds": 1260.297
+    },
+    "hikariMaximumPoolSize": 10,
+    "poolObservations": {
+      "maximumThreadsAwaitingConnection": 0
+    },
+    "databaseCounterDeltas": {
+      "available": true,
+      "counters": {
+        "Innodb_row_lock_waits": 0,
+        "Innodb_row_lock_time": 0
+      }
+    }
+  },
+  {
+    "runId": "8e06acf7b1f9",
+    "status": "PASSED",
+    "startedAt": "2026-12-13T17:44:18.388245800Z",
+    "workerCount": 1,
+    "operationCount": 1000,
+    "workloadFingerprint": "39d2977a6b4c588ebd27807c498bd7ff73cd72b3c1d34253f6458cc60202efe1",
+    "measuredElapsedMilliseconds": 11326,
+    "committedSuccesses": 1000,
+    "successfulTransactionsPerSecond": 88.29148671500514,
+    "balanceReconciled": true,
+    "expectedSystemBalance": 100051738.49,
+    "actualSystemBalance": 100051738.49,
+    "accountBalanceMismatchCount": 0,
+    "negativeBalanceCount": 0,
+    "endToEndLatency": {
+      "averageMilliseconds": 447.5669796,
+      "p50Milliseconds": 404.1059,
+      "p95Milliseconds": 1017.0495,
+      "p99Milliseconds": 1145.2823
+    },
+    "hikariMaximumPoolSize": 10,
+    "poolObservations": {
+      "maximumThreadsAwaitingConnection": 0
+    },
+    "databaseCounterDeltas": {
+      "available": true,
+      "counters": {
+        "Innodb_row_lock_waits": 0,
+        "Innodb_row_lock_time": 0
+      }
+    }
+  },
+  {
+    "runId": "97272b2723cb",
+    "status": "PASSED",
+    "startedAt": "2026-12-13T17:53:59.197833300Z",
+    "workerCount": 1,
+    "operationCount": 50000,
+    "workloadFingerprint": "02dd378a4cbe17ef08e43068a903b587f71ec80f0d048bbb472c5c39971805a1",
+    "measuredElapsedMilliseconds": 351827,
+    "committedSuccesses": 50000,
+    "successfulTransactionsPerSecond": 142.1152428193545,
+    "balanceReconciled": true,
+    "expectedSystemBalance": 102754764.51,
+    "actualSystemBalance": 102754764.51,
+    "accountBalanceMismatchCount": 0,
+    "negativeBalanceCount": 0,
+    "endToEndLatency": {
+      "averageMilliseconds": 281.322306932,
+      "p50Milliseconds": 258.904,
+      "p95Milliseconds": 399.8849,
+      "p99Milliseconds": 494.6018
+    },
+    "hikariMaximumPoolSize": 10,
+    "poolObservations": {
+      "maximumThreadsAwaitingConnection": 0
+    },
+    "databaseCounterDeltas": {
+      "available": true,
+      "counters": {
+        "Innodb_row_lock_waits": 0,
+        "Innodb_row_lock_time": 0
+      }
+    }
+  },
+  {
+    "runId": "8e65986cd50a",
+    "status": "PASSED",
+    "startedAt": "2026-12-14T05:39:36.878815900Z",
+    "workerCount": 5,
+    "operationCount": 50000,
+    "workloadFingerprint": "02dd378a4cbe17ef08e43068a903b587f71ec80f0d048bbb472c5c39971805a1",
+    "measuredElapsedMilliseconds": 257532,
+    "committedSuccesses": 50000,
+    "successfulTransactionsPerSecond": 194.15032020278446,
+    "balanceReconciled": true,
+    "expectedSystemBalance": 102754764.51,
+    "actualSystemBalance": 102754764.51,
+    "accountBalanceMismatchCount": 0,
+    "negativeBalanceCount": 0,
+    "endToEndLatency": {
+      "averageMilliseconds": 205.888361684,
+      "p50Milliseconds": 164.7218,
+      "p95Milliseconds": 363.5514,
+      "p99Milliseconds": 822.3274
+    },
+    "hikariMaximumPoolSize": 10,
+    "poolObservations": {
+      "maximumThreadsAwaitingConnection": 28
+    },
+    "databaseCounterDeltas": {
+      "available": true,
+      "counters": {
+        "Innodb_row_lock_waits": 231,
+        "Innodb_row_lock_time": 3753
+      }
+    }
+  },
+  {
+    "runId": "9afc87616ee5",
+    "status": "PASSED",
+    "startedAt": "2026-12-14T05:56:08.802891900Z",
+    "workerCount": 10,
+    "operationCount": 50000,
+    "workloadFingerprint": "02dd378a4cbe17ef08e43068a903b587f71ec80f0d048bbb472c5c39971805a1",
+    "measuredElapsedMilliseconds": 243264,
+    "committedSuccesses": 50000,
+    "successfulTransactionsPerSecond": 205.53752651397608,
+    "balanceReconciled": true,
+    "expectedSystemBalance": 102754764.51,
+    "actualSystemBalance": 102754764.51,
+    "accountBalanceMismatchCount": 0,
+    "negativeBalanceCount": 0,
+    "endToEndLatency": {
+      "averageMilliseconds": 194.485302604,
+      "p50Milliseconds": 129.4938,
+      "p95Milliseconds": 585.2072,
+      "p99Milliseconds": 886.7674
+    },
+    "hikariMaximumPoolSize": 10,
+    "poolObservations": {
+      "maximumThreadsAwaitingConnection": 30
+    },
+    "databaseCounterDeltas": {
+      "available": true,
+      "counters": {
+        "Innodb_row_lock_waits": 313,
+        "Innodb_row_lock_time": 7333
+      }
+    }
+  },
+  {
+    "runId": "2bb6ec28bd3e",
+    "status": "PASSED",
+    "startedAt": "2026-12-14T06:57:42.090115100Z",
+    "workerCount": 20,
+    "operationCount": 50000,
+    "workloadFingerprint": "02dd378a4cbe17ef08e43068a903b587f71ec80f0d048bbb472c5c39971805a1",
+    "measuredElapsedMilliseconds": 260316,
+    "committedSuccesses": 50000,
+    "successfulTransactionsPerSecond": 192.07366436219593,
+    "balanceReconciled": true,
+    "expectedSystemBalance": 102754764.51,
+    "actualSystemBalance": 102754764.51,
+    "accountBalanceMismatchCount": 0,
+    "negativeBalanceCount": 0,
+    "endToEndLatency": {
+      "averageMilliseconds": 208.12260253,
+      "p50Milliseconds": 82.1501,
+      "p95Milliseconds": 728.7345,
+      "p99Milliseconds": 1234.0133
+    },
+    "hikariMaximumPoolSize": 10,
+    "poolObservations": {
+      "maximumThreadsAwaitingConnection": 31
+    },
+    "databaseCounterDeltas": {
+      "available": true,
+      "counters": {
+        "Innodb_row_lock_waits": 292,
+        "Innodb_row_lock_time": 7413
+      }
+    }
+  }
+]

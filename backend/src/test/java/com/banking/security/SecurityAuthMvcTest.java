@@ -1,14 +1,20 @@
 package com.banking.security;
 
 import com.banking.controller.AccountController;
+import com.banking.controller.AdminAnalyticsController;
 import com.banking.controller.AuthController;
+import com.banking.controller.ReportController;
 import com.banking.controller.TransactionController;
+import com.banking.dto.admin.BenchmarkDashboardResponse;
 import com.banking.model.AdminUser;
 import com.banking.repository.AdminUserRepository;
 import com.banking.repository.CustomerRepository;
 import com.banking.repository.CustomerUserRepository;
+import com.banking.service.AdminAuditService;
+import com.banking.service.BenchmarkEvidenceService;
 import com.banking.service.CustomerPortalService;
 import com.banking.service.AccountService;
+import com.banking.service.ReportService;
 import com.banking.service.TransactionService;
 import com.banking.service.TransactionAttemptRecorder;
 import org.junit.jupiter.api.Test;
@@ -38,7 +44,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(controllers = {
         AuthController.class,
         AccountController.class,
-        TransactionController.class
+        TransactionController.class,
+        ReportController.class,
+        AdminAnalyticsController.class
 })
 @Import(SecurityConfig.class)
 class SecurityAuthMvcTest {
@@ -72,6 +80,15 @@ class SecurityAuthMvcTest {
 
     @MockBean
     private TransactionAttemptRecorder transactionAttemptRecorder;
+
+    @MockBean
+    private ReportService reportService;
+
+    @MockBean
+    private AdminAuditService adminAuditService;
+
+    @MockBean
+    private BenchmarkEvidenceService benchmarkEvidenceService;
 
     @Test
     void loginPageAndCsrfEndpointArePublic() throws Exception {
@@ -218,6 +235,56 @@ class SecurityAuthMvcTest {
                         .contentType("application/json")
                         .content("{\"transactionId\":\"TXN-1\",\"accountId\":\"ACC-1\",\"amount\":10.00}"))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/performance/benchmarks")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                                .user("customer").roles("CUSTOMER"))
+                        .header("Accept", "application/json"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/reports.html")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                                .user("customer").roles("CUSTOMER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void unauthenticatedReportingAndAnalyticsRequestsAreRejected() throws Exception {
+        mockMvc.perform(get("/api/reports/top-accounts")
+                        .header("Accept", "application/json"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/attempts")
+                        .header("Accept", "application/json"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/performance.html"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login.html"));
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void administratorCanAccessReportsAuditAndHistoricalBenchmarks() throws Exception {
+        when(benchmarkEvidenceService.getDashboard())
+                .thenReturn(new BenchmarkDashboardResponse(
+                        "docs/performance/benchmark-results.json",
+                        "Comparable workload",
+                        0,
+                        0,
+                        0,
+                        0,
+                        10,
+                        java.util.List.of()));
+
+        mockMvc.perform(get("/api/reports/top-accounts"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/admin/attempts"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/admin/audit"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/admin/performance/benchmarks"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.evidenceSource")
+                        .value("docs/performance/benchmark-results.json"));
+        mockMvc.perform(get("/audit.html"))
+                .andExpect(status().isOk());
     }
 
     @Test

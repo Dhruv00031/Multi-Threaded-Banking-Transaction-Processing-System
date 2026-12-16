@@ -1,7 +1,10 @@
 package com.banking.exception;
 
 import com.banking.controller.AccountController;
+import com.banking.controller.AdminAnalyticsController;
 import com.banking.controller.TransactionController;
+import com.banking.service.AdminAuditService;
+import com.banking.service.BenchmarkEvidenceService;
 import com.banking.service.AccountService;
 import com.banking.service.CustomerService;
 import com.banking.service.ReportService;
@@ -25,7 +28,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
-@WebMvcTest(controllers = {AccountController.class, TransactionController.class})
+@WebMvcTest(controllers = {
+        AccountController.class,
+        TransactionController.class,
+        AdminAnalyticsController.class
+})
 @WithMockUser(username = "test-admin", roles = "ADMIN")
 class GlobalExceptionHandlerTest {
 
@@ -49,6 +56,12 @@ class GlobalExceptionHandlerTest {
 
     @MockBean
     private AdminUserRepository adminUserRepository;
+
+    @MockBean
+    private AdminAuditService adminAuditService;
+
+    @MockBean
+    private BenchmarkEvidenceService benchmarkEvidenceService;
 
     @Test
     void nonexistentEndpointReturnsConsistentNotFoundResponse() throws Exception {
@@ -109,6 +122,19 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.status").value(503))
                 .andExpect(jsonPath("$.message").value(
                         "Transaction processing is temporarily unavailable; please try again later"));
+    }
+
+    @Test
+    void unavailableBenchmarkEvidenceReturnsGenericServiceUnavailable() throws Exception {
+        when(benchmarkEvidenceService.getDashboard())
+                .thenThrow(new BenchmarkEvidenceUnavailableException(
+                        new IllegalStateException("internal evidence parsing detail")));
+
+        mockMvc.perform(get("/api/admin/performance/benchmarks"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.status").value(503))
+                .andExpect(jsonPath("$.message").value(
+                        "Verified benchmark evidence is currently unavailable"));
     }
 
     @Test

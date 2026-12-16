@@ -155,6 +155,16 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage(), request);
     }
 
+    @ExceptionHandler(BenchmarkEvidenceUnavailableException.class)
+    public ResponseEntity<ApiErrorResponse> handleBenchmarkEvidenceUnavailable(
+            BenchmarkEvidenceUnavailableException exception,
+            HttpServletRequest request) {
+        return error(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Verified benchmark evidence is currently unavailable",
+                request);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleUnexpectedFailure(
             Exception exception,

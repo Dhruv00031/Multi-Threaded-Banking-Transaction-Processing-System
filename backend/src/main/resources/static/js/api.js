@@ -44,7 +44,7 @@
     if (text) {
       try {
         const json = preserveBalanceDecimals
-          ? text.replace(/("(?:balance|amount)"\s*:\s*)(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g, "$1\"$2\"")
+          ? text.replace(/("(?:balance|amount|totalSuccessfulTransactionAmount)"\s*:\s*)(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g, "$1\"$2\"")
           : text;
         data = JSON.parse(json);
       }
@@ -71,6 +71,17 @@
 
   function encodeId(value) {
     return encodeURIComponent(String(value).trim());
+  }
+
+  function queryString(parameters) {
+    return Object.keys(parameters)
+      .filter(function (key) {
+        return parameters[key] !== null && parameters[key] !== undefined && parameters[key] !== "";
+      })
+      .map(function (key) {
+        return encodeURIComponent(key) + "=" + encodeURIComponent(parameters[key]);
+      })
+      .join("&");
   }
 
   window.BankingApi = {
@@ -102,6 +113,39 @@
     },
     getExecutorStats: function () {
       return request("/api/transactions/executor/stats");
+    },
+    getTopAccountsReport: function () {
+      return request("/api/reports/top-accounts", null, true);
+    },
+    getFailureReasonsReport: function () {
+      return request("/api/reports/failure-reasons");
+    },
+    getDailyTransactionsReport: function (filters) {
+      const query = queryString(filters || {});
+      return request("/api/reports/daily-transactions" + (query ? "?" + query : ""), null, true);
+    },
+    getHighVolumeAccountsReport: function (minTransactions, page, size) {
+      return request("/api/reports/high-volume-accounts?" + queryString({
+        minTransactions: minTransactions,
+        page: page,
+        size: size
+      }), null, true);
+    },
+    getCustomerHistoryReport: function (customerId, filters) {
+      const query = queryString(filters || {});
+      return request("/api/reports/customers/" + encodeId(customerId) + "/transactions"
+        + (query ? "?" + query : ""), null, true);
+    },
+    getAdminAudit: function (filters) {
+      const query = queryString(filters || {});
+      return request("/api/admin/audit" + (query ? "?" + query : ""));
+    },
+    getAdminAttempts: function (filters) {
+      const query = queryString(filters || {});
+      return request("/api/admin/attempts" + (query ? "?" + query : ""));
+    },
+    getBenchmarkDashboard: function () {
+      return request("/api/admin/performance/benchmarks");
     },
     getCustomerProfile: function () {
       return request("/api/customer/profile");

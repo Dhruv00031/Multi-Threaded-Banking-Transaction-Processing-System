@@ -82,6 +82,7 @@
 
   function initLayout() {
     if (!document.body.classList.contains("customer-portal")) preventSensitivePageCaching();
+    ensureAdminAnalyticsNavigation();
     const page = document.body.dataset.page;
     document.querySelectorAll(".nav-link").forEach(function (link) {
       if (link.dataset.page === page) link.classList.add("active");
@@ -99,6 +100,27 @@
       });
     }
     initializeAuthenticatedUser();
+  }
+
+  function ensureAdminAnalyticsNavigation() {
+    if (document.body.classList.contains("customer-portal")) return;
+    const navigation = document.querySelector(".nav-inner");
+    if (!navigation) return;
+
+    [
+      ["reports", "Reports", "/reports.html"],
+      ["performance", "Performance Analytics", "/performance.html"],
+      ["audit", "Audit and Attempts", "/audit.html"]
+    ].forEach(function (item) {
+      if (navigation.querySelector('[data-page="' + item[0] + '"]')) return;
+      const link = document.createElement("a");
+      link.className = "nav-link";
+      link.dataset.page = item[0];
+      link.href = item[2];
+      link.textContent = item[1];
+      const monitorLink = navigation.querySelector('[data-page="monitor"]');
+      navigation.insertBefore(link, monitorLink || null);
+    });
   }
 
   function preventSensitivePageCaching() {
