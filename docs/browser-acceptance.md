@@ -1,8 +1,9 @@
 # Browser Acceptance Checklist
 
-Browser results below distinguish an actual browser observation from code
-inspection and an unavailable test. Database credentials were unavailable
-during Phase 12C, so authenticated browser flows and live data are NOT RUN.
+Browser results below distinguish actual browser observation, project-owner
+manual evidence and unavailable tests. Project-owner-reported MySQL/browser
+outcomes are marked PASS in the table only where that explicit evidence exists;
+they are not represented as independent AI execution.
 
 ## Public and infrastructure observations
 
@@ -18,21 +19,21 @@ during Phase 12C, so authenticated browser flows and live data are NOT RUN.
 | ID | Role | Feature | Test steps | Expected result | Actual result | Status |
 |---|---|---|---|---|---|---|
 | CUST-001 | Customer | Default login option | Open login page | Customer selected | Verified by browser snapshot | PASS |
-| CUST-002 | Customer | Valid login | Provision an existing customer, enter valid credentials | Customer session and `/customer.html` | Database credentials unavailable | NOT RUN |
+| CUST-002 | Customer | Valid login | Provisioned customer1/login workflow | Customer session and `/customer.html` | Project owner reported a successful customer1 login | PASS |
 | CUST-003 | Customer | Invalid login | Enter unknown username or wrong password | Generic invalid-credentials message | UI code is generic, but live authentication was not verified | NOT RUN |
 | CUST-004 | Customer | Profile | Sign in and open My Profile | Authenticated customer name, ID, email and phone | Live data unavailable | NOT RUN |
 | CUST-005 | Customer | Owned accounts | Open My Accounts | Only server-owned accounts and balances | Live data unavailable | NOT RUN |
 | CUST-006 | Customer | Unauthorized account | Call `/api/customer/accounts/{anotherId}` | 404 and no account data | Security implementation inspected; browser not run | NOT RUN |
-| CUST-007 | Customer | Successful transfer | Submit valid source/destination/amount and confirm once | 201/SUCCESS and balance updates | Live database unavailable | NOT RUN |
-| CUST-008 | Customer | Insufficient balance | Attempt a transfer above available balance | 409 and no balance mutation | Live database unavailable | NOT RUN |
+| CUST-007 | Customer | Successful transfer | Customer1 submitted 500.00 from ACC-1001 to ACC-1002 | 201/SUCCESS and balance updates | Owner reported 8500.00/10000.00 and one successful attempt | PASS |
+| CUST-008 | Customer | Insufficient balance | Attempt a transfer above available balance | 409 and no balance mutation | Owner reported one insufficient-balance rejection | PASS |
 | CUST-009 | Customer | Invalid amount | Submit zero, negative or malformed amount | Inline validation and no request | Live browser unavailable | NOT RUN |
 | CUST-010 | Customer | Same-account transfer | Use owned account as both source and destination | Inline same-account rejection | Live browser unavailable | NOT RUN |
-| CUST-011 | Customer | Missing destination | Enter an unknown account ID | 404 and no balance change | Live database unavailable | NOT RUN |
+| CUST-011 | Customer | Missing destination | Enter an unknown account ID | 404 and no balance change | Owner reported one nonexistent-account rejection | PASS |
 | CUST-012 | Customer | History | Open transaction history | Newest-first customer-linked rows | Live data unavailable | NOT RUN |
 | CUST-013 | Customer | Pagination | Navigate Next/Previous | Correct zero-based pages and disabled edge buttons | Live data unavailable | NOT RUN |
 | CUST-014 | Customer | Incoming/outgoing transfer | View one send and one receive | Both appear in customer history with correct direction/context | Live data unavailable | NOT RUN |
 | CUST-015 | Customer | Transfer receipt | Complete transfer | Reference, status, amount, time and confirmation | Live browser unavailable | NOT RUN |
-| CUST-016 | Customer | Duplicate submission | Confirm twice or resend same reference | One financial effect | Backend idempotency and UI button lock inspected; live browser unavailable | NOT RUN |
+| CUST-016 | Customer | Duplicate submission | Confirm twice or resend the same intended reference | One financial effect | Owner reported two duplicate attempts; backend idempotency and UI correction inspected | PASS |
 | CUST-017 | Customer | Logout | Click Logout | Session invalidated and login page shown | Live browser unavailable | NOT RUN |
 | CUST-018 | Customer | Session expiration | Wait beyond session timeout or restart session | Protected page/API redirects or returns 401 | Live session unavailable | NOT RUN |
 | CUST-019 | Customer | Admin page denial | Open `/` or `/reports.html` as customer | 403 or route denial | Security config inspected; live browser unavailable | NOT RUN |
@@ -42,14 +43,14 @@ during Phase 12C, so authenticated browser flows and live data are NOT RUN.
 
 | ID | Role | Feature | Test steps | Expected result | Actual result | Status |
 |---|---|---|---|---|---|---|
-| ADM-001 | Admin | Login | Select Admin Login and enter valid credentials | Administrator session and dashboard | Live credentials unavailable | NOT RUN |
+| ADM-001 | Admin | Login | Select Admin Login and enter the provisioned bank-admin identity | Administrator session and dashboard | Project owner reported a successful bank-admin login | PASS |
 | ADM-002 | Admin | Identity display | Load dashboard | Administrator full name and role shown | Live browser unavailable | NOT RUN |
 | ADM-003 | Admin | Navigation | Open all administrator pages | Consistent navigation and role | Live browser unavailable | NOT RUN |
 | ADM-004 | Admin | Account enquiry | Search existing and nonexistent account IDs | Account details or sanitized 404 | Live database unavailable | NOT RUN |
 | ADM-005 | Admin | Customer enquiry | Search existing and nonexistent customer IDs | Customer details or sanitized 404 | Live database unavailable | NOT RUN |
-| ADM-006 | Admin | Deposit | Submit review and confirm a deposit | 201/SUCCESS and updated balance | Live database unavailable | NOT RUN |
-| ADM-007 | Admin | Withdrawal | Submit valid and insufficient-funds withdrawals | Success or conflict/rejection | Live database unavailable | NOT RUN |
-| ADM-008 | Admin | Transfer | Submit valid transfer | Debit and credit atomic in UI/database | Live database unavailable | NOT RUN |
+| ADM-006 | Admin | Deposit | Submit 1000.00 to ACC-1001 | 201/SUCCESS and updated balance | Project-owner manual evidence reported | PASS |
+| ADM-007 | Admin | Withdrawal | Submit 500.00 from ACC-1001 | Success and updated balance | Project-owner manual evidence reported | PASS |
+| ADM-008 | Admin | Transfer | Submit 500.00 from ACC-1002 to ACC-1001 | Atomic debit/credit and final balances | Project owner reported final balances of 9500.00 in both accounts | PASS |
 | ADM-009 | Admin | Transaction enquiry | Enter valid and unknown transaction ID | Persisted transaction or 404 | Live database unavailable | NOT RUN |
 | ADM-010 | Admin | Executor monitor | Open monitor and refresh | Live worker/queue/task values | Live application data unavailable | NOT RUN |
 | ADM-011 | Admin | Top accounts report | Open Reports | Real top 10 data | Live database unavailable | NOT RUN |

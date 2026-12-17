@@ -390,6 +390,9 @@
     review.hidden = true;
     review.classList.remove("show");
     customerState.pendingTransfer = null;
+    transferForm.reset();
+    referenceInput.value = createTransactionId();
+    updateSelectedBalance();
   });
 
   document.getElementById("transfer-confirm").addEventListener("click", async function (event) {
@@ -406,6 +409,10 @@
       if (!response || response.status !== "SUCCESS") {
         showMessage("The transaction was not confirmed as successful. Check reference "
           + submittedTransfer.transactionId + " in your transaction history.");
+        customerState.pendingTransfer = null;
+        transferForm.reset();
+        referenceInput.value = createTransactionId();
+        updateSelectedBalance();
         return;
       }
       resultLines.replaceChildren();
@@ -427,12 +434,20 @@
           + "Use Refresh in transaction history before making another transfer.", "warning");
       }
     } catch (error) {
-      const isUncertain = error.status === 0
-        || error.status === 503 && /outcome may be unknown/i.test(error.message || "");
-      showMessage(isUncertain
-        ? "The transfer outcome may be unknown. Do not submit a new reference. Check reference "
-          + submittedTransfer.transactionId + " in transaction history before taking further action."
-        : error.message || "The transfer could not be completed.");
+      const isUncertain =
+        window.BankingCommon.isAmbiguousTransactionFailure(error);
+      if (isUncertain) {
+        showMessage(
+          "The transfer outcome may be unknown. Do not submit a new reference. Check reference "
+            + submittedTransfer.transactionId
+            + " in transaction history before taking further action.");
+      } else {
+        showMessage(error.message || "The transfer could not be completed.");
+        customerState.pendingTransfer = null;
+        transferForm.reset();
+        referenceInput.value = createTransactionId();
+        updateSelectedBalance();
+      }
     } finally {
       button.disabled = false;
       document.getElementById("transfer-review-button").disabled = sourceAccount.disabled;

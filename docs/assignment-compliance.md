@@ -22,6 +22,9 @@ mandatory and optional requirements without inventing scoring rules.
 | Pessimistic locking | `AccountRepository.findByIdForUpdate` with `FOR UPDATE` | Complete |
 | Deterministic transfer lock ordering | sorted account IDs in `TransactionProcessor.lockAccounts` | Complete |
 | Lost-update/negative-balance prevention | row locks and `balance >= 0` constraint | Complete |
+| Atomicity and rollback | Spring `@Transactional` transfer debit/credit and rollback integration test | Verified pass |
+| Transaction audit trail | transaction, audit, failure and attempt records | Verified pass |
+| Structured logging | SLF4J timestamp/ID/account/thread/result/duration/error categories | Implemented |
 | Mandatory 10,000/7,000/5,000 race | `MySqlConcurrentTransactionIT`, 10 rounds | Verified pass |
 | Duplicate transaction ID | application check plus transactions primary key | Verified pass |
 | Successful/failed/rejected auditability | transactions, audit, failure and attempt tables | Complete |
@@ -77,10 +80,10 @@ is not claimed unless present.
 
 ## Remaining verification
 
-- Manual browser acceptance: NOT RUN.
+- Manual browser acceptance: PARTIALLY OWNER-REPORTED; remaining checks NOT RUN.
 - Supplementary post-change 100-operation smoke benchmark: BLOCKED/NOT RUN.
-- Main-database administrator/customer provisioning: pending manual
-  verification.
+- Main-database identities: owner reported `bank-admin`, `customer1` and
+  `customer2`; independent AI re-verification was not performed.
 
 These items do not invalidate the verified source, MySQL and regular test
 evidence, but they remain explicitly unresolved.

@@ -277,7 +277,29 @@ mvn -f backend/pom.xml test
 Final regular evidence: 89 tests passed. The 14 real-MySQL integration tests
 remain separate, environment-gated evidence and were not rerun for this guide.
 
-## 15. Architecture explanation
+## 15. Owner-reported main-database evidence
+
+The project owner reported:
+
+- `bank-admin` was provisioned as the administrator.
+- `customer1` was linked to CUST-1001 and ACC-1001.
+- `customer2` was linked to CUST-1002 and ACC-1002.
+- Initial balances were ACC-1001 9000.00, ACC-1002 9500.00 and
+  ACC-1003 25000.00.
+- The ACC-1001 to ACC-1002 customer transfer of 500.00 produced balances
+  8500.00 and 10000.00.
+- MySQL verification showed one success, one insufficient-balance rejection,
+  two duplicate attempts and one nonexistent-account rejection. Invalid
+  attempts did not change balances.
+- Administrator operations were deposit 1000.00 into ACC-1001, withdrawal
+  500.00 from ACC-1001 and transfer 500.00 from ACC-1002 to ACC-1001.
+- Final reported balances were 9500.00 in both ACC-1001 and ACC-1002.
+
+These entries are project-owner evidence, not independent AI-executed
+browser or database verification. Do not include passwords or hashes in
+screenshots or presentation notes.
+
+## 16. Architecture explanation
 
 Explain that browser/API requests enter controllers and services. Financial
 requests are submitted to a bounded worker pool. The `@Transactional` method
@@ -286,7 +308,7 @@ Account locks, duplicate protection and balance updates occur in MySQL.
 Admin/report/monitoring requests read directly and do not pass through the
 financial worker pool.
 
-## 16. Shut down
+## 17. Shut down
 
 Stop Spring Boot with `Ctrl+C`. Stop MySQL only if no other process depends on
 it. Do not delete or reset database records.

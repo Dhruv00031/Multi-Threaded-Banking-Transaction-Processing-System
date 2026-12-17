@@ -80,6 +80,13 @@
     return "TXN-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
   }
 
+  function isAmbiguousTransactionFailure(error) {
+    if (!error) return false;
+    if (error.status === 0) return true;
+    return error.status === 503
+      && /outcome may be unknown/i.test(error.message || "");
+  }
+
   function initLayout() {
     if (!document.body.classList.contains("customer-portal")) preventSensitivePageCaching();
     ensureAdminAnalyticsNavigation();
@@ -203,7 +210,8 @@
     setConnectivity,
     checkConnectivity,
     statusBadge,
-    uniqueTransactionId
+    uniqueTransactionId,
+    isAmbiguousTransactionFailure
   };
 
   initLayout();

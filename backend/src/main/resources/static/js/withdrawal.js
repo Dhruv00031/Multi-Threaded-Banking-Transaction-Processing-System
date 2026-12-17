@@ -72,7 +72,12 @@
     }
   });
 
-  cancel.addEventListener("click", function () { review.classList.remove("show"); pending = null; });
+  cancel.addEventListener("click", function () {
+    review.classList.remove("show");
+    pending = null;
+    form.reset();
+    txnInput.value = BankingCommon.uniqueTransactionId();
+  });
   confirm.addEventListener("click", async function () {
     if (!pending) return;
     confirm.disabled = true;
@@ -89,13 +94,24 @@
       addLine(receiptLines, "Created at", BankingCommon.formatDate(response.createdAt));
       receipt.classList.add("show");
       BankingCommon.showAlert(alert, "Withdrawal submitted successfully.", "success");
+      form.reset();
       txnInput.value = BankingCommon.uniqueTransactionId();
       pending = null;
     } catch (error) {
-      const message = error.status === 0
-        ? "The connection was interrupted. The transaction outcome is unknown. Check transaction ID " + pending.transactionId + " before retrying."
-        : error.message;
-      BankingCommon.showAlert(alert, message, "error");
+      const isUncertain = BankingCommon.isAmbiguousTransactionFailure(error);
+      if (isUncertain) {
+        BankingCommon.showAlert(
+          alert,
+          "The connection was interrupted. The transaction outcome is unknown. "
+            + "Check transaction ID " + pending.transactionId
+            + " before retrying.",
+          "error");
+      } else {
+        BankingCommon.showAlert(alert, error.message, "error");
+        pending = null;
+        form.reset();
+        txnInput.value = BankingCommon.uniqueTransactionId();
+      }
     } finally {
       confirm.disabled = false;
       submit.disabled = false;

@@ -114,8 +114,8 @@ Apply `customer_users_migration.sql`, start the application once, then disable
 bootstrap. Repeat for a second existing customer only if needed. The service
 does not overwrite an existing credential mapping or create a customer.
 
-Main-database provisioning status remains pending until the developer verifies
-it in that environment.
+The project owner reports that `bank-admin`, `customer1` and `customer2` now
+exist in `banking_db`. Independent AI re-verification was not performed.
 
 ## Running with Maven
 

@@ -187,7 +187,9 @@ For optimizer evidence and limitations, see
 ## Performance benchmark summary
 
 The official real-MySQL 50,000-operation runs were measured once per
-configuration. Warm-up and later customer-ownership changes are separate.
+configuration. The historical measurement evidence is preserved separately
+from warm-up and from later application authentication/ownership changes.
+The benchmark is not claimed to have been rerun after those changes.
 
 | Workers | Successful transactions | Elapsed seconds | Successful TPS |
 |---:|---:|---:|---:|
@@ -222,7 +224,22 @@ integration evidence is summarized in
 [final verification](docs/testing/final-verification.md) and
 [sanitized MySQL evidence](docs/testing/evidence/mysql-integration/summary.md).
 
-Browser acceptance remains NOT RUN. The executable JAR and all 17 frontend
+The project owner also reported manual `banking_db` verification:
+
+- Administrator `bank-admin` and customers `customer1` / `customer2` are
+  provisioned and linked to their stated accounts.
+- Customer transfer of 500.00 from ACC-1001 to ACC-1002 changed balances from
+  9000.00/9500.00 to 8500.00/10000.00.
+- Owner-reported MySQL checks confirmed one success, one insufficient-balance
+  rejection, two duplicate attempts, one nonexistent-account rejection and no
+  balance changes for invalid attempts.
+- Administrator deposit 1000.00, withdrawal 500.00 and transfer 500.00 were
+  reported, with subsequent final balances of 9500.00 in ACC-1001 and
+  ACC-1002.
+
+These are project-owner-reported results, not independent AI-executed browser
+or database verification. Remaining browser acceptance cases are NOT RUN or
+UNCONFIRMED. The executable JAR and all 17 frontend
 JavaScript syntax checks passed.
 
 ## Prerequisites
@@ -288,8 +305,9 @@ requires `ADMIN_BOOTSTRAP_ENABLED`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` and
 `CUSTOMER_BOOTSTRAP_CUSTOMER_ID`, username and password.
 
 After successful provisioning, disable both bootstrap flags and restart the
-application. Main-database provisioning status remains pending until the
-developer verifies it manually.
+application. The project owner reports that `bank-admin`, `customer1` and
+`customer2` now exist in `banking_db`; independent AI re-verification was not
+performed.
 
 ## Application startup
 
@@ -362,7 +380,8 @@ docs/testing/                        Final verification and sanitized evidence
 - Benchmark runs are historical, local and measured once per configuration.
 - The supplementary post-change smoke benchmark is NOT RUN.
 - Browser/manual acceptance is NOT RUN.
-- Main-database administrator/customer provisioning remains to be verified.
+- Main-database administrator/customer identities are owner-reported and
+  should be independently rechecked before submission.
 - No public customer self-registration, MFA or password recovery.
 - In-memory executor tasks are not durable across application failure.
 - Deadlock counters were unavailable for the benchmark.
