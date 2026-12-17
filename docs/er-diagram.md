@@ -1,27 +1,57 @@
-# Banking, Customer Login, and Administrator Entity Relationships
+# Entity-Relationship Diagram
 
-```text
-customers
-  1  --------  * accounts
-                  |
-                  +----< transactions.source_account_id
-                  |
-                  +----< transactions.destination_account_id
+```mermaid
+erDiagram
+    CUSTOMERS ||--o{ ACCOUNTS : owns
+    ACCOUNTS o{--o{ TRANSACTIONS : participates
+    TRANSACTIONS ||--o{ TRANSACTION_AUDIT : has
+    TRANSACTIONS ||--o{ FAILED_TRANSACTIONS : has
+    CUSTOMERS ||--o| CUSTOMER_USERS : authenticates
 
-customers 1 ---- 0..1 customer_users
-                  (unique customer_id; customer login credentials)
-
-transactions 1 ---- * transaction_audit
-transactions 1 ---- * failed_transactions
-
-admin_users
-  (independent administrator credential entity)
+    CUSTOMERS {
+        varchar customer_id PK
+        varchar full_name
+        varchar email UK
+    }
+    ACCOUNTS {
+        varchar account_id PK
+        varchar customer_id FK
+        decimal balance
+        varchar status
+    }
+    TRANSACTIONS {
+        varchar transaction_id PK
+        varchar transaction_type
+        decimal amount
+        varchar status
+        varchar source_account_id FK
+        varchar destination_account_id FK
+    }
+    TRANSACTION_AUDIT {
+        bigint audit_id PK
+        varchar transaction_id FK
+        varchar event_type
+    }
+    FAILED_TRANSACTIONS {
+        bigint failure_id PK
+        varchar transaction_id FK
+        varchar error_category
+    }
+    TRANSACTION_ATTEMPTS {
+        varchar attempt_id PK
+        varchar transaction_id
+        varchar outcome
+    }
+    CUSTOMER_USERS {
+        varchar user_id PK
+        varchar customer_id FK_UK
+        varchar username UK
+    }
+    ADMIN_USERS {
+        varchar admin_id PK
+        varchar username UK
+    }
 ```
 
-`admin_users` has no foreign key or artificial relationship to banking
-transactions, accounts, customers, audit records, or attempt records. It
-exists solely for administrator authentication and role authorization.
-`customer_users.customer_id` has a foreign key to `customers.customer_id` and
-is unique, allowing at most one customer login for each existing customer.
-It stores authentication data only; it does not create or own financial
-accounts independently.
+See [database-design.md](database-design.md) for complete column, constraint
+and index documentation.

@@ -16,7 +16,6 @@ import com.banking.exception.TransactionProcessingUnavailableException;
 import com.banking.model.Transaction;
 import com.banking.performance.BalanceReconciliation;
 import com.banking.performance.BenchmarkBalanceReconciler;
-import com.banking.performance.BenchmarkDatabaseGuard;
 import com.banking.performance.BenchmarkDatabaseMonitor;
 import com.banking.performance.BenchmarkOperation;
 import com.banking.performance.BenchmarkOutcome;
@@ -117,8 +116,7 @@ class MySqlLargeScaleTransactionBenchmarkIT {
 
     @Test
     void runsOneOptInReproducibleMySqlBenchmarkForConfiguredWorkerCount() throws Exception {
-        String databaseName = jdbcTemplate.queryForObject("SELECT DATABASE()", String.class);
-        BenchmarkDatabaseGuard.requireDedicatedTestDatabase(datasourceUrl, databaseName);
+        MySqlIntegrationDatabaseGuard.requireDedicatedTestDatabase(jdbcTemplate, datasourceUrl);
         requireBenchmarkTablesAndCleanNamespace();
 
         TransactionExecutorStats initialStats = transactionExecutor.getStats();

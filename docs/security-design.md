@@ -1,5 +1,8 @@
 # Administrator and Customer Authentication and Session Security
 
+The maintained detailed security and authorization documentation is
+[security.md](security.md).
+
 ## Authentication
 
 Administrator credentials remain in `admin_users` and are loaded by

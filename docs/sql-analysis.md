@@ -283,9 +283,9 @@ pagination, filters, empty and missing customer cases, and deletes only its
 own rows. Regular unit tests cover service validation, date boundaries,
 pagination metadata, and customer not-found handling.
 
-Thirty-five regular automated tests had previously passed. The manual
-verification report also records `BUILD SUCCESS` for the MySQL integration
-suite. The final SQL execution evidence records all five reports and all three
+Final verification records 89 regular automated tests and 14 real-MySQL
+integration tests passing, for 103 tests with zero failures, errors or skips.
+The final SQL execution evidence records all five reports and all three
 EXPLAIN queries completing successfully. It is linked above; its measured
 original reporting dataset contains only 101 transactions and is not
 representative of the 50,000-operation benchmark. The separate large-dataset

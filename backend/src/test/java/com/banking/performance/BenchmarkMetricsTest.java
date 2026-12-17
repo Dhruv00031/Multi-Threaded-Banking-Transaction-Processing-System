@@ -57,10 +57,15 @@ class BenchmarkMetricsTest {
 
     @Test
     void guardsAgainstAnyDatabaseOtherThanTheDedicatedTestDatabase() {
+        BenchmarkDatabaseGuard.requireDedicatedTestDatabaseUrl(
+                "jdbc:mysql://localhost:3306/banking_test_db?useSSL=false");
         BenchmarkDatabaseGuard.requireDedicatedTestDatabase(
                 "jdbc:mysql://localhost:3306/banking_test_db?useSSL=false",
                 "banking_test_db");
 
+        assertThrows(IllegalStateException.class, () ->
+                BenchmarkDatabaseGuard.requireDedicatedTestDatabaseUrl(
+                        "jdbc:mysql://localhost:3306/banking_db"));
         assertThrows(IllegalStateException.class, () ->
                 BenchmarkDatabaseGuard.requireDedicatedTestDatabase(
                         "jdbc:mysql://localhost:3306/banking_db",

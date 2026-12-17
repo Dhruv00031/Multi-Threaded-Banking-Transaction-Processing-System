@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -35,14 +36,20 @@ class MySqlTransactionRollbackIT {
     @MockitoSpyBean
     private AccountRepository accountRepository;
 
+    @Value("${spring.datasource.url}")
+    private String datasourceUrl;
+
     private final String uniqueId = UUID.randomUUID().toString().replace("-", "");
     private final String customerId = "ITC-" + uniqueId;
     private final String sourceAccountId = "IAS-" + uniqueId;
     private final String destinationAccountId = "IAD-" + uniqueId;
     private final String transactionId = "ITX-" + uniqueId;
+    private boolean databaseGuardPassed;
 
     @BeforeEach
     void createIsolatedTestRowsAndFailBetweenBalanceUpdates() {
+        MySqlIntegrationDatabaseGuard.requireDedicatedTestDatabase(jdbcTemplate, datasourceUrl);
+        databaseGuardPassed = true;
         jdbcTemplate.update(
                 "INSERT INTO customers (customer_id, full_name, email) VALUES (?, ?, ?)",
                 customerId,
@@ -62,6 +69,9 @@ class MySqlTransactionRollbackIT {
 
     @AfterEach
     void removeOnlyRowsCreatedByThisTest() {
+        if (!databaseGuardPassed) {
+            return;
+        }
         jdbcTemplate.update("DELETE FROM transaction_attempts WHERE transaction_id = ?", transactionId);
         jdbcTemplate.update("DELETE FROM transaction_audit WHERE transaction_id = ?", transactionId);
         jdbcTemplate.update("DELETE FROM failed_transactions WHERE transaction_id = ?", transactionId);

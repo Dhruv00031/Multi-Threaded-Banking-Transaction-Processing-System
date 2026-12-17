@@ -4,8 +4,9 @@ The opt-in integration runner measures a deterministic mixed workload using
 the existing Spring `TransactionService` and real MySQL. The runner is test code; it adds no production workload-generation endpoint.
 Run `97272b2723cb` records 50,000 measured operations plus 20 warm-up
 operations against `banking_test_db`. The run produced 50,020 persisted
-transactions and has verified large-dataset query evidence; no comparative
-worker-performance claims are available from this evidence alone.
+transactions and has verified large-dataset query evidence. The separate
+official four-run worker comparison is summarized below and detailed in
+[`final-large-scale-results.md`](./final-large-scale-results.md).
 
 ## Workload and controlled configuration
 

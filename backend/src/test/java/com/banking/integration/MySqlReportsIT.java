@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -39,6 +40,11 @@ class MySqlReportsIT {
     @Autowired
     private ReportService reportService;
 
+    @Value("${spring.datasource.url}")
+    private String datasourceUrl;
+
+    private boolean databaseGuardPassed;
+
     private static final String token = UUID.randomUUID().toString().replace("-", "");
     private static final String customerId = "R" + token;
     private static final String emptyCustomerId = "E" + token;
@@ -59,6 +65,8 @@ class MySqlReportsIT {
 
     @BeforeAll
     void insertIsolatedReportingFixture() {
+        MySqlIntegrationDatabaseGuard.requireDedicatedTestDatabase(jdbcTemplate, datasourceUrl);
+        databaseGuardPassed = true;
         jdbcTemplate.update(
                 "INSERT INTO customers (customer_id, full_name, email) VALUES (?, ?, ?)",
                 customerId,
@@ -89,6 +97,9 @@ class MySqlReportsIT {
 
     @AfterAll
     void removeOnlyReportingFixture() {
+        if (!databaseGuardPassed) {
+            return;
+        }
         jdbcTemplate.update(
                 "DELETE FROM transaction_attempts WHERE transaction_id IN (?, ?, ?, ?, ?, ?)",
                 transactionIds.toArray());

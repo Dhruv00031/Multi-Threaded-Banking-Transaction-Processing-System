@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -59,14 +60,20 @@ class MySqlTransactionPerformanceIT {
     @Autowired
     private TransactionExecutor transactionExecutor;
 
+    @Value("${spring.datasource.url}")
+    private String datasourceUrl;
+
     private final String testToken = UUID.randomUUID().toString().replace("-", "");
     private final String customerId = "P" + testToken;
     private final List<String> accountIds = new ArrayList<>();
     private final List<String> transactionIds = new ArrayList<>();
     private String warmupAccountId;
+    private boolean databaseGuardPassed;
 
     @BeforeEach
     void createIsolatedPerformanceData() {
+        MySqlIntegrationDatabaseGuard.requireDedicatedTestDatabase(jdbcTemplate, datasourceUrl);
+        databaseGuardPassed = true;
         jdbcTemplate.update(
                 "INSERT INTO customers (customer_id, full_name, email) VALUES (?, ?, ?)",
                 customerId,
@@ -78,6 +85,9 @@ class MySqlTransactionPerformanceIT {
 
     @AfterEach
     void removeOnlyPerformanceRowsAfterWorkersFinish() {
+        if (!databaseGuardPassed) {
+            return;
+        }
         assertTrue(awaitExecutorIdle(60),
                 "Executor did not become idle; performance test rows retained");
         deleteAttemptRecords();

@@ -4,6 +4,9 @@
 **/out/
 *.class
 *.jar
+*.log
+*.secret
+application-local.properties
 
 # Local environment files
 .env

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.UncategorizedSQLException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -56,13 +57,19 @@ class MySqlConcurrentTransactionIT {
     @Autowired
     private TransactionExecutor transactionExecutor;
 
+    @Value("${spring.datasource.url}")
+    private String datasourceUrl;
+
     private final String testToken = UUID.randomUUID().toString().replace("-", "");
     private final String customerId = "C" + testToken;
     private final List<String> accountIds = new ArrayList<>();
     private final List<String> transactionIds = new ArrayList<>();
+    private boolean databaseGuardPassed;
 
     @BeforeEach
     void createIsolatedCustomer() {
+        MySqlIntegrationDatabaseGuard.requireDedicatedTestDatabase(jdbcTemplate, datasourceUrl);
+        databaseGuardPassed = true;
         jdbcTemplate.update(
                 "INSERT INTO customers (customer_id, full_name, email) VALUES (?, ?, ?)",
                 customerId,
@@ -72,6 +79,9 @@ class MySqlConcurrentTransactionIT {
 
     @AfterEach
     void removeOnlyTestRowsAfterWorkersFinish() {
+        if (!databaseGuardPassed) {
+            return;
+        }
         assertTrue(awaitExecutorIdle(30), "Banking executor did not become idle; test rows retained");
         deleteAttemptRecords();
         deleteByTransactionIds("transaction_audit");
