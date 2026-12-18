@@ -374,6 +374,9 @@ docs/testing/                        Final verification and sanitized evidence
 - [Assignment compliance](docs/assignment-compliance.md)
 - [Final benchmark results](docs/performance/final-large-scale-results.md)
 - [Final verification](docs/testing/final-verification.md)
+- [Sanitized structured log samples](docs/samples/structured-transaction-logs.md)
+- [Final submission checklist](docs/submission-checklist.md)
+- [Final integration report](docs/final-integration-report.md)
 
 ## Known limitations
 

@@ -24,7 +24,7 @@ mandatory and optional requirements without inventing scoring rules.
 | Lost-update/negative-balance prevention | row locks and `balance >= 0` constraint | Complete |
 | Atomicity and rollback | Spring `@Transactional` transfer debit/credit and rollback integration test | Verified pass |
 | Transaction audit trail | transaction, audit, failure and attempt records | Verified pass |
-| Structured logging | SLF4J timestamp/ID/account/thread/result/duration/error categories | Implemented |
+| Structured logging | SLF4J timestamp/ID/account/thread/result/duration/error categories; sanitized samples at `docs/samples/structured-transaction-logs.md` | Complete |
 | Mandatory 10,000/7,000/5,000 race | `MySqlConcurrentTransactionIT`, 10 rounds | Verified pass |
 | Duplicate transaction ID | application check plus transactions primary key | Verified pass |
 | Successful/failed/rejected auditability | transactions, audit, failure and attempt tables | Complete |
@@ -45,7 +45,7 @@ mandatory and optional requirements without inventing scoring rules.
 | ER diagram | `docs/database-design.md` and `docs/er-diagram.md` | Complete |
 | Setup README | root README and `docs/setup-guide.md` | Complete |
 | Unit/concurrency integration tests | JUnit/Mockito and opt-in MySQL test suite | Complete |
-| Sample structured evidence | sanitized integration summary and final verification | Complete |
+| Sample structured evidence | `docs/samples/structured-transaction-logs.md` plus sanitized integration summary | Complete |
 | Design note | architecture, concurrency and database documents | Complete |
 
 ## Assignment-required final benchmark
