@@ -70,6 +70,28 @@ Additional implemented enhancements:
 | Frontend | HTML, CSS, Vanilla JavaScript |
 | Logging | SLF4J/Logback |
 
+
+## Quick Start for Evaluators
+
+New reviewers can follow the
+[Evaluator Quick Start Guide](docs/reviewer-quickstart.md)
+to independently configure, run, test and evaluate the system.
+
+The guide covers:
+
+- Prerequisites and repository setup.
+- MySQL database initialization.
+- Administrator and customer account provisioning.
+- Application startup and frontend demonstration.
+- Automated Java, JavaScript and MySQL tests.
+- Reproduction of 50,000-transaction benchmarks.
+- Benchmark evidence and balance reconciliation.
+
+The automated benchmark generates its own simulated
+customers and bank accounts. Administrator and customer
+login credentials are not required for benchmark execution.
+
+
 ## System architecture
 
 Financial requests follow:
