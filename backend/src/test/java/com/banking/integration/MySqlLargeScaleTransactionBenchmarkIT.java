@@ -116,7 +116,7 @@ class MySqlLargeScaleTransactionBenchmarkIT {
 
     @Test
     void runsOneOptInReproducibleMySqlBenchmarkForConfiguredWorkerCount() throws Exception {
-        MySqlIntegrationDatabaseGuard.requireDedicatedTestDatabase(jdbcTemplate, datasourceUrl);
+        String databaseName = MySqlIntegrationDatabaseGuard.requireDedicatedTestDatabase(jdbcTemplate, datasourceUrl);
         requireBenchmarkTablesAndCleanNamespace();
 
         TransactionExecutorStats initialStats = transactionExecutor.getStats();
